@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ShieldCheck } from 'lucide-react'
-import { OurPromise } from '@/components/sections/OurPromise'
+import { ServiceStandards } from '@/components/sections/ServiceStandards'
 import { Container } from '@/components/ui/Container'
 import { Ico } from '@/components/sections/home/HomeIcon'
 import { OnThisPage, type PageSection } from '@/components/inner/OnThisPage'
@@ -340,8 +340,8 @@ export default function FloorPlansPage() {
         </Container>
       </section>
 
-      {/* Our promise, under the prices (Abdul 24/10): the EPC in a bundle is lodged */}
-      <OurPromise />
+      {/* What you can count on (was Our promise), under the prices (Abdul 24/10): the EPC in a bundle is lodged */}
+      <ServiceStandards />
 
       {/* QUESTIONS */}
       <section className="in-sec" id="floor-plan-faq" aria-labelledby="questions-h">

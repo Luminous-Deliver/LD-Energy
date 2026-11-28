@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ChevronDown, ShieldCheck } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
 import { Ico } from '@/components/sections/home/HomeIcon'
-import { OurPromise } from '@/components/sections/OurPromise'
+import { ServiceStandards } from '@/components/sections/ServiceStandards'
 import { OnThisPage, type PageSection } from '@/components/inner/OnThisPage'
 import { RevealOnScroll } from '@/components/inner/RevealOnScroll'
 import { innerReveals } from '@/components/inner/innerReveals'
@@ -391,8 +391,8 @@ export default function DomesticEnergyAssessorPage() {
         </Container>
       </section>
 
-      {/* Our promise, before the questions, as on /landlords (Abdul 24/10) */}
-      <OurPromise />
+      {/* What you can count on (was Our promise), before the questions, as on /landlords (Abdul 24/10) */}
+      <ServiceStandards />
 
       {/* QUESTIONS */}
       <section className="in-sec" id="faq" aria-labelledby="faq-h">

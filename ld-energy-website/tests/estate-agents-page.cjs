@@ -60,7 +60,7 @@ const { portfolioRatesText: rates } = require('../lib/site') // pinned word for 
     eq(await page.locator('.ea-soon a').count(), 0, 'photography: no link, no CTA')
 
     // Promise, FAQ, Read next, ending
-    ok(await page.locator('.op').getByText('If we’re late, you pay less.').isVisible(), 'our promise shown')
+    ok(await page.locator('.op').getByText('One point of contact, from booking to certificate.').isVisible(), 'our promise shown')
     eq(await page.locator('#agent-faq details').count(), 6, 'six agent questions')
     eq(await page.locator('#agent-faq details[open]').count(), 1, 'first question open')
     for (const href of ['/landlords', '/sellers', '/guides/epc-for-landlords-2026', '/pricing']) eq(await page.locator(`.in-rn a[href="${href}"]`).count(), 1, `read next: ${href}`)

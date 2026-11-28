@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { OurPromise } from '@/components/sections/OurPromise'
+import { ServiceStandards } from '@/components/sections/ServiceStandards'
 import { ChevronDown, ShieldCheck } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
 import { Ico } from '@/components/sections/home/HomeIcon'
@@ -399,8 +399,8 @@ export default function LandlordsPage() {
         </Container>
       </section>
 
-      {/* Our promise, before the questions (Abdul 24/10) */}
-      <OurPromise />
+      {/* What you can count on (was Our promise), before the questions (Abdul 24/10) */}
+      <ServiceStandards />
 
       {/* QUESTIONS */}
       <section className="in-sec" id="questions" aria-labelledby="questions-h">
@@ -426,7 +426,7 @@ export default function LandlordsPage() {
 
       <ReadNext steps={readNext} />
 
-      {/* section reveals (motion, Considered); Our promise, Read next and the ending are shared parts, marked by selector */}
+      {/* section reveals (motion, Considered); What you can count on, Read next and the ending are shared parts, marked by selector */}
       <RevealOnScroll blocks={['.lp .op__in', '.lp .in-rn h2', '.lp .in-end-a__in']} lists={['.lp .in-ncards']} />
 
       <div id="book">

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ChevronDown, ShieldCheck } from 'lucide-react'
-import { OurPromise } from '@/components/sections/OurPromise'
+import { ServiceStandards } from '@/components/sections/ServiceStandards'
 import { Container } from '@/components/ui/Container'
 import { Ico } from '@/components/sections/home/HomeIcon'
 import { OnThisPage, type PageSection } from '@/components/inner/OnThisPage'
@@ -271,8 +271,8 @@ export default function PricingPage() {
         </Container>
       </section>
 
-      {/* Our promise, directly under the prices (Abdul 24/10) */}
-      <OurPromise />
+      {/* What you can count on (was Our promise), directly under the prices (Abdul 24/10) */}
+      <ServiceStandards />
 
       {/* EXTRAS */}
       <section className="in-sec" id="extras" aria-labelledby="extras-h">

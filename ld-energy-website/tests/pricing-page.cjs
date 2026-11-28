@@ -82,7 +82,7 @@ const services = [
       'Re-visits due to access issues, charged at £25 per visit', 'For properties outside our service radius, contact us for a tailored quote.']) ok(inc.includes(item), `included: ${item}`)
 
     // Promise, FAQ (all nine, first open), schema
-    ok(await page.locator('.op').getByText('If we’re late, you pay less.').isVisible(), 'our promise shown')
+    ok(await page.locator('.op').getByText('One point of contact, from booking to certificate.').isVisible(), 'our promise shown')
     ok(await page.evaluate(() => document.querySelector('#pricing-table').nextElementSibling?.classList.contains('op')), 'our promise directly under the prices (Abdul 24/10)')
     eq(await page.locator('#pricing-faq details').count(), 9, 'nine pricing questions')
     eq(await page.locator('#pricing-faq details[open]').count(), 1, 'first question open')

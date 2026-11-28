@@ -20,7 +20,7 @@ import '../services.css'
  * it carries the "guidance only" wording Abdul approved on 24/10 (decisions log, 24/10 night), built on Elmhurst's
  * 29/09/2026 answers (Abdul-2 references/epc-audit-and-scheme-rules.md): unlodged it is not an EPC and isn't insured; it
  * can be lodged as the EPC within 3 months as is, or up to 18 months with the homeowner's letter; it must not be
- * presented as a retrofit assessment. No Our promise here: its first promise is about lodgement, and this is not lodged.
+ * presented as a retrofit assessment. No What you can count on band here: its first line is about lodgement, and this is not lodged.
  * Title and descriptions stay frozen until the 14/12 review (done 08/11/2026, brought forward); only the H1 changes. Section ids kept.
  * Parity: Abdul-2 projects/ld-energy-redesign-2026-10/research/epc-pre-assessment-parity-2026-10-24.md
  */

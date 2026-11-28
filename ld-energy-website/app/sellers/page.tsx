@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { OurPromise } from '@/components/sections/OurPromise'
+import { ServiceStandards } from '@/components/sections/ServiceStandards'
 import { ChevronDown, ShieldCheck } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
 import { Ico } from '@/components/sections/home/HomeIcon'
@@ -21,7 +21,7 @@ import './sellers.css'
 
 /*
  * /sellers, rebuilt 24/10/2026 on the /landlords template (approved 23/10): hero with the title-block price list and
- * On this page, the selling sections, Our promise, FAQ, Read next and ending A. Title and descriptions stay frozen until
+ * On this page, the selling sections, What you can count on, FAQ, Read next and ending A. Title and descriptions stay frozen until
  * 14/12; only the H1 changes, to sentence case. The marketing rules were re-read from the 2012 Regulations (regs 5 to 8)
  * and GOV.UK on 24/10/2026. Parity record: Abdul-2 projects/ld-energy-redesign-2026-10/research/sellers-parity-2026-10-24.md.
  */
@@ -363,8 +363,8 @@ export default function SellersPage() {
         </Container>
       </section>
 
-      {/* Our promise, before the questions (Abdul 24/10) */}
-      <OurPromise />
+      {/* What you can count on (was Our promise), before the questions (Abdul 24/10) */}
+      <ServiceStandards />
 
       {/* QUESTIONS */}
       <section className="in-sec" id="seller-faq" aria-labelledby="seller-faq-h">

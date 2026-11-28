@@ -7,10 +7,10 @@
  * Outlook and Apple Mail all render. One column at 560 px: most of these are opened on a phone.
  *
  * Parity with what came before: the 22/10 confirmation's what-you-receive, next steps, access checklist and link,
- * tenant notice, promise, call/WhatsApp and receipt-only line are all kept; the old notification's rows (band, exact
+ * tenant notice, call/WhatsApp and receipt-only line are all kept; the old notification's rows (band, exact
  * figure, speed, plan, price status, guide shown, source page, button, area page, preferred date, notes) are all here.
  */
-import { site, promise } from '@/lib/site'
+import { site } from '@/lib/site'
 import { areaLabel, legacyArea, TOP_BAND } from '@/lib/floor-area'
 import { guideEstimate, guidePrice, PLAN_LABEL, ENERGY_REPORT_LABEL, type GuideEstimate } from '@/lib/pricing-estimate'
 import { boroughMeta } from '@/lib/boroughs'
@@ -369,12 +369,7 @@ export function buildCustomerEmail(data: BookingEmailInput, meta: Pick<BookingMe
   // the checklist below already covers access, so the step that repeats it goes
   const steps = nextSteps(e.productKind, data.speed, e.energyReport).filter((s) => !(showPrep && s.startsWith('Before the visit')))
   const tenanted = !bulk && data.customerType === 'Landlord (tenanted)'
-  // Our promise (Abdul 24/10/2026): the lodgement line only where an EPC is lodged; terms section 7, #our-promise
-  const lodged = e.productKind === 'epc' || e.productKind === 'bundle'
-  const promiseLines = [
-    ...(lodged ? [`£${promise.lateLodgement} off if your EPC isn't on the GOV.UK register within 72 hours of the visit.`] : []),
-    `£${promise.lateChange} off if we move your visit with less than 24 hours' notice.`,
-  ]
+  // Our promise (money off when we miss) withdrawn 28/11/2026 (Abdul: too risky); no replacement box in the email
   const delivered = deliveredList(e.productKind, { improvementPlan: e.improvementPlan > 0, energyReport: e.energyReport })
   const prepUrl = `${SITE_URL}${PREP_PATH}`
 
@@ -435,7 +430,6 @@ export function buildCustomerEmail(data: BookingEmailInput, meta: Pick<BookingMe
           ${showPrep ? box(`${label('Before your visit')}${bullets(prepChecklist)}<p style="margin:2px 0 8px;font-size:14px"><a href="${prepUrl}" style="font-weight:600;color:${SAGE}">Please read before your visit</a></p>`, SAGE_50) : ''}
           ${tenanted ? box(`<p style="margin:0 0 8px;font-size:14px;line-height:1.55;color:${INK}"><strong>Tenanted property?</strong> ${escapeHtml(TENANT_NOTICE)}</p>`) : ''}
           ${bulk ? '' : box(`${label('When you pay')}<p style="margin:0 0 8px;font-size:14px;line-height:1.55;color:${INK}">After the visit, by cash, bank transfer or card. No VAT to add: we are not VAT registered, so the price is the total.</p>`)}
-          ${bulk ? '' : box(`${label('Our promise')}${bullets(promiseLines)}<p style="margin:0 0 8px;font-size:13px"><a href="${SITE_URL}/terms#our-promise" style="color:${SAGE}">How it works</a></p>`)}
           ${box(`${label('Prefer to talk?')}<p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:${INK}">Reply to this email, or:</p>${buttons([[PHONE_HREF, `Call ${PHONE}`, true], [WHATSAPP_HREF, 'WhatsApp us', false]])}`)}
         </td></tr>
         ${footer()}
@@ -456,7 +450,6 @@ export function buildCustomerEmail(data: BookingEmailInput, meta: Pick<BookingMe
     (showPrep ? `\n\nBefore your visit:\n${prepChecklist.map((p) => `  - ${p}`).join('\n')}\n  Please read before your visit: ${prepUrl}` : '') +
     (tenanted ? `\n\nTenanted property? ${TENANT_NOTICE}` : '') +
     (bulk ? '' : `\n\nWhen you pay: after the visit, by cash, bank transfer or card. No VAT to add.`) +
-    (bulk ? '' : `\n\nOur promise:\n${promiseLines.map((l) => `  - ${l}`).join('\n')}\n  How it works: ${SITE_URL}/terms#our-promise`) +
     `\n\nPrefer to talk? Reply to this email, call ${PHONE}, or WhatsApp ${WHATSAPP_HREF}\n\n` +
     `L&D Energy · ${site.assessor.name}, Domestic Energy Assessor · ${elmhurst.short} ${elmhurst.number} · ${quidos.short} ${quidos.number}\n` +
     `Check on GOV.UK: ${site.assessor.verifyUrl}\n${SITE_URL}\n\n${legal}`

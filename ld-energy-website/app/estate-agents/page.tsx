@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { OurPromise } from '@/components/sections/OurPromise'
+import { ServiceStandards } from '@/components/sections/ServiceStandards'
 import { ChevronDown, ShieldCheck } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
 import { Ico } from '@/components/sections/home/HomeIcon'
@@ -22,7 +22,7 @@ import './estate-agents.css'
 
 /*
  * /estate-agents, rebuilt 24/10/2026 on the /landlords template (approved 23/10): hero with the title-block price list
- * and On this page, the agency sections, Our promise, FAQ, Read next and ending A. One name for the audience, "Agents"
+ * and On this page, the agency sections, What you can count on, FAQ, Read next and ending A. One name for the audience, "Agents"
  * (decision 23/10); the URL stays. Title and descriptions stay frozen until the 14/12 review (done 08/11/2026, brought forward); only the H1 changes, to sentence
  * case. Parity record: Abdul-2 projects/ld-energy-redesign-2026-10/research/estate-agents-parity-2026-10-24.md.
  */
@@ -380,8 +380,8 @@ export default function EstateAgentsPage() {
         </Container>
       </section>
 
-      {/* Our promise, before the questions (Abdul 24/10) */}
-      <OurPromise />
+      {/* What you can count on (was Our promise), before the questions (Abdul 24/10) */}
+      <ServiceStandards />
 
       {/* THE EPC RULES FOR AGENTS (SI 2012/3118 regs 6, 7, 11 and 45, read 29/10/2026) */}
       <section className="in-sec in-sec--band" id="agent-rules" aria-labelledby="agent-rules-h">

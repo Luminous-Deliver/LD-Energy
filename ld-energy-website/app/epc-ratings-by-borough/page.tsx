@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ShieldCheck } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
 import { Ico } from '@/components/sections/home/HomeIcon'
-import { OurPromise } from '@/components/sections/OurPromise'
+import { ServiceStandards } from '@/components/sections/ServiceStandards'
 import { FiguresDrawer } from '@/components/inner/FiguresDrawer'
 import { OnThisPage, type PageSection } from '@/components/inner/OnThisPage'
 import { RevealOnScroll } from '@/components/inner/RevealOnScroll'
@@ -358,8 +358,8 @@ export default function RatingsByBoroughPage() {
           text="One price list for every borough, no travel charge. Every row opens the quote with that size filled in." />
       </div>
 
-      {/* Our promise under the prices (Abdul 24/10) */}
-      <OurPromise />
+      {/* What you can count on (was Our promise) under the prices (Abdul 24/10) */}
+      <ServiceStandards />
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ShieldCheck } from 'lucide-react'
-import { OurPromise } from '@/components/sections/OurPromise'
+import { ServiceStandards } from '@/components/sections/ServiceStandards'
 import { Container } from '@/components/ui/Container'
 import { Ico } from '@/components/sections/home/HomeIcon'
 import { OnThisPage, type PageSection } from '@/components/inner/OnThisPage'
@@ -20,7 +20,7 @@ import '../services.css'
  * /services/epc-improvement-plan, rebuilt 24/10/2026 on the inner-page parts, as /services/domestic-epc. One flat add-on
  * price, so the hero's title block states it beside what every EPC already includes rather than listing sizes. Every
  * standard EPC includes its recommendations; the £35 plan is extra interpretation (memory
- * epc-recommendations-policy-corrected). Our promise applies: the plan always comes with a lodged EPC.
+ * epc-recommendations-policy-corrected). What you can count on applies: the plan always comes with a lodged EPC.
  * Title and descriptions stay frozen until the 14/12 review (done 08/11/2026, brought forward); only the H1 changes. Section ids kept.
  * Parity: Abdul-2 projects/ld-energy-redesign-2026-10/research/epc-improvement-plan-parity-2026-10-24.md
  */
@@ -290,8 +290,8 @@ export default function EpcImprovementPlanPage() {
         </Container>
       </section>
 
-      {/* Our promise, under the price: the plan always comes with a lodged EPC */}
-      <OurPromise />
+      {/* What you can count on (was Our promise), under the price: the plan always comes with a lodged EPC */}
+      <ServiceStandards />
 
       {/* WHAT IT COVERS */}
       <section className="in-sec" id="what-it-covers" aria-labelledby="covers-h">

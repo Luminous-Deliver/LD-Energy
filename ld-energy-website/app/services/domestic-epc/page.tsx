@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ShieldCheck } from 'lucide-react'
-import { OurPromise } from '@/components/sections/OurPromise'
+import { ServiceStandards } from '@/components/sections/ServiceStandards'
 import { Container } from '@/components/ui/Container'
 import { Ico } from '@/components/sections/home/HomeIcon'
 import { OnThisPage, type PageSection } from '@/components/inner/OnThisPage'
@@ -21,7 +21,7 @@ import '../services.css'
 
 /*
  * /services/domestic-epc, rebuilt 24/10/2026 on the inner-page parts (/landlords, approved 23/10): hero with the EPC
- * column of the price list as a title block, On this page, Our promise under the prices, Read next, ending A. Title and
+ * column of the price list as a title block, On this page, What you can count on under the prices, Read next, ending A. Title and
  * descriptions stay frozen until the 14/12 review (done 08/11/2026, brought forward); only the H1 changes. #epc-process is linked from lib/faq.ts and #pricing from
  * tests/booking-navigation.cjs, so both ids stay, as do the old page's other section ids.
  * Parity: Abdul-2 projects/ld-energy-redesign-2026-10/research/domestic-epc-parity-2026-10-24.md
@@ -471,8 +471,8 @@ export default function DomesticEpcPage() {
         </Container>
       </section>
 
-      {/* Our promise, directly under the prices (Abdul 24/10) */}
-      <OurPromise />
+      {/* What you can count on (was Our promise), directly under the prices (Abdul 24/10) */}
+      <ServiceStandards />
 
       {/* QUESTIONS */}
       <section className="in-sec" id="epc-faq" aria-labelledby="questions-h">

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ChevronDown, ShieldCheck } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
 import { Ico } from '@/components/sections/home/HomeIcon'
-import { OurPromise } from '@/components/sections/OurPromise'
+import { ServiceStandards } from '@/components/sections/ServiceStandards'
 import { OnThisPage, type PageSection } from '@/components/inner/OnThisPage'
 import { RevealOnScroll } from '@/components/inner/RevealOnScroll'
 import { innerReveals } from '@/components/inner/innerReveals'
@@ -169,8 +169,8 @@ export default function FaqPage() {
               </div>
             </Container>
           </section>
-          {/* Our promise under the questions that give the prices (Abdul 24/10: under the prices on any page that shows them) */}
-          {cat.id === 'pricing' && <OurPromise />}
+          {/* What you can count on (was Our promise) under the questions that give the prices (Abdul 24/10: under the prices on any page that shows them) */}
+          {cat.id === 'pricing' && <ServiceStandards />}
         </div>
       ))}
 
