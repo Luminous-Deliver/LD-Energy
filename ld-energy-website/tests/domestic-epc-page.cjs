@@ -21,10 +21,10 @@ const epc = [65, 75, 85, 95, 105, 120]
     const errors = []
     page.on('pageerror', (e) => errors.push(String(e)))
     await page.goto(`${base}/services/domestic-epc`, { waitUntil: 'networkidle' })
-    eq(await page.locator('h1').innerText(), 'Domestic EPC certificates in London', 'H1, sentence case')
-    eq(await page.title(), 'Domestic EPC Certificates in London | L&D Energy', 'title unchanged (frozen until 14/12)')
+    eq(await page.locator('h1').innerText(), 'EPC certificates in London', 'H1, sentence case, search wording (28/11)')
+    eq(await page.title(), 'EPC Certificate London: Cost from £65 | L&D Energy', 'title uses the search wording (28/11)')
     eq(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://epc.luminousanddeliver.co.uk/services/domestic-epc', 'canonical')
-    ok((await page.locator('meta[name="description"]').getAttribute('content')).startsWith('Domestic EPC certificate in London from £65. Elmhurst and Quidos accredited assessor'), 'description unchanged')
+    ok((await page.locator('meta[name="description"]').getAttribute('content')).startsWith('EPC certificate in London from £65, priced by floor area. Elmhurst and Quidos accredited assessor'), 'description uses the search wording (28/11)')
     for (const id of ['what-is-epc', 'who-needs-epc', 'epc-process', 'pricing', 'epc-faq', 'book']) eq(await page.locator('#' + id).count(), 1, `#${id} exists`)
 
     // the title block: every size opens the quote with the EPC and that size

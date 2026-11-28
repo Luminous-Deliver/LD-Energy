@@ -22,23 +22,28 @@ import '../services.css'
 /*
  * /services/domestic-epc, rebuilt 24/10/2026 on the inner-page parts (/landlords, approved 23/10): hero with the EPC
  * column of the price list as a title block, On this page, What you can count on under the prices, Read next, ending A. Title and
- * descriptions stay frozen until the 14/12 review (done 08/11/2026, brought forward); only the H1 changes. #epc-process is linked from lib/faq.ts and #pricing from
+ * descriptions were frozen until the 14/12 review (done 08/11/2026, brought forward). #epc-process is linked from lib/faq.ts and #pricing from
  * tests/booking-navigation.cjs, so both ids stay, as do the old page's other section ids.
  * Parity: Abdul-2 projects/ld-energy-redesign-2026-10/research/domestic-epc-parity-2026-10-24.md
+ * Search wording (28/11/2026): GSC 29/10–25/11 showed this page at position ~51 on 1,540 impressions, found for "epc
+ * certificate london" and "cost of an epc in london"; the ranking pages all lead with "EPC Certificate London" and a
+ * price. Title, description, H1 and answer now use those words; "Domestic" stays in the eyebrow and crumbs.
  */
+const fixedTop = Math.max(...pricing.filter((p) => !('startingPrice' in p && p.startingPrice)).map((p) => p.epc))
+
 export const metadata: Metadata = {
-  title: `Domestic EPC Certificates in London`,
-  description: `Domestic EPC certificate in London from £${priceFrom.epc}. Elmhurst and Quidos accredited assessor, home visit and lodged certificate. Exact quote before booking.`,
+  title: `EPC Certificate London: Cost from £${priceFrom.epc}`,
+  description: `EPC certificate in London from £${priceFrom.epc}, priced by floor area. Elmhurst and Quidos accredited assessor, lodged on the GOV.UK register within 72 hours. Exact quote first.`,
   alternates: { canonical: `${site.url}/services/domestic-epc` },
   openGraph: {
     images: [defaultOgImage],
-    title: `Domestic EPC Certificate London | From £${priceFrom.epc} | L&D Energy`,
-    description: `Get your domestic EPC certificate in London from £${priceFrom.epc}. Elmhurst and Quidos accredited assessor, property visit and lodged certificate. Exact quote before booking.`,
+    title: `EPC Certificate London: Cost from £${priceFrom.epc} | L&D Energy`,
+    description: `EPC certificate in London from £${priceFrom.epc}, priced by floor area. Elmhurst and Quidos accredited assessor, lodged on the GOV.UK register within 72 hours. Exact quote first.`,
     url: `${site.url}/services/domestic-epc`,
   },
   twitter: {
     images: [defaultOgImage.url],
-    title: `Domestic EPC Certificate London | From £${priceFrom.epc}`,
+    title: `EPC Certificate London: Cost from £${priceFrom.epc}`,
     description:
       'Elmhurst and Quidos accredited assessor, property visit and lodged certificate. Exact quote before booking.',
   },
@@ -257,11 +262,12 @@ export default function DomesticEpcPage() {
           <div className="in-hd__grid sv-hd">
             <div className="in-hd__copy">
               <p className="in-eyebrow">Domestic EPC certificates</p>
-              <h1 id="sv-h1">Domestic EPC certificates in London</h1>
+              <h1 id="sv-h1">EPC certificates in London</h1>
               <p className="in-hd__answer">
-                The official certificate for selling or letting your home. One accredited visit, then your EPC on the GOV.UK
-                register <b>within 72 hours</b>. Guide prices from <b className="num">£{priceFrom.epc}</b>, with your exact
-                price confirmed before you book.
+                The official certificate for selling or letting your home. An EPC in London costs from{' '}
+                <b className="num">£{priceFrom.epc}</b> for a studio to <b className="num">£{fixedTop}</b> for a 3 to 4 bedroom
+                house, and from <b className="num">£{topBand.epc}</b> for larger homes, priced by floor area. One accredited
+                visit, then your EPC on the GOV.UK register <b>within 72 hours</b>, with your exact price confirmed before you book.
               </p>
               <div className="in-hd__acts">
                 <a className="ld-btn ld-btn--primary" href={q('hero')} data-enquiry-cta="hero">Get my exact quote</a>

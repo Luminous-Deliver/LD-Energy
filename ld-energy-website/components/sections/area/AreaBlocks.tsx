@@ -5,7 +5,7 @@ import { Ico } from '@/components/sections/home/HomeIcon'
 import { FiguresDrawer } from '@/components/inner/FiguresDrawer'
 import { OnThisPage, type PageSection } from '@/components/inner/OnThisPage'
 import { TERRACE_SVG } from '@/components/inner/terrace-svg'
-import { boroughMeta, boroughPlace } from '@/lib/boroughs'
+import { boroughMeta, boroughHeadingPlace } from '@/lib/boroughs'
 import areaMaps from '@/lib/area-maps.json'
 import type { AreaSummary, RatingGroup } from '@/lib/borough-stats-types'
 import type { AreaLocal, CouncilSection } from '@/lib/area-local'
@@ -87,7 +87,7 @@ export function AreaHeroD({ slug, name, s, parent, sections }: {
               <li><span aria-current="page">{name}</span></li>
             </ol>
           </nav>
-          <h1 id="area-h1">EPC Certificates in {boroughPlace(slug, name)}</h1>
+          <h1 id="area-h1">EPC Certificates in {boroughHeadingPlace(slug, name)}</h1>
           <p className="in-hd__answer">
             <b className="num">{bandEpcPrice(band.id)}</b> for the commonest home in {name}, {bandPhrase(band.id)}: {oneIn(band.pct)} certificates
             here. Studios start at £{priceFrom.epc}. No travel charge from our Stratford base, ready within 72 hours, and your

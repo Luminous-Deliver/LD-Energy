@@ -837,6 +837,23 @@ export const boroughTown: Record<string, string> = {
   'merton': 'Wimbledon',
 }
 
+/**
+ * Postcode in the title and H1 (28/11/2026). GSC 29/10-25/11: /areas/stratford ranked 68-76 for "epc e15", "epc e15 london"
+ * and "epc assessor e15", and neither its title nor its H1 named E15. Stratford is the base, so its postcode goes in both;
+ * other areas are unchanged until their own queries show the same gap.
+ */
+export const boroughPostcodeTag: Record<string, { title: string; heading: string }> = {
+  stratford: { title: 'E15', heading: 'E15 and E20' },
+}
+export function boroughTitlePlace(slug: string, name: string): string {
+  const tag = boroughPostcodeTag[slug]
+  return tag ? `${boroughPlace(slug, name)} ${tag.title}` : boroughPlace(slug, name)
+}
+export function boroughHeadingPlace(slug: string, name: string): string {
+  const tag = boroughPostcodeTag[slug]
+  return tag ? `${boroughPlace(slug, name)}, ${tag.heading}` : boroughPlace(slug, name)
+}
+
 export function boroughPlace(slug: string, name: string): string {
   const town = boroughTown[slug]
   return town ? `${town} & ${name}` : name

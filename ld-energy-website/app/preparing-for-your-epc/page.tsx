@@ -37,6 +37,21 @@ import './prep.css'
 
 const PATH = '/preparing-for-your-epc'
 
+/**
+ * What the certificate shows (Abdul 28/11/2026, after a customer asked "what is the content of the certificate"):
+ * his list, plus the items the domestic EPC page already lists (carbon emissions, assessor details). Kept to what every
+ * domestic EPC carries; no section here claims the EPC tests or surveys anything.
+ */
+const certificateShows = [
+  { title: 'Your energy rating, now and potential', text: 'The current rating from A to G with its score, and the rating the home could reach if the suggested improvements were made.' },
+  { title: 'Estimated energy costs', text: 'What heating, hot water and lighting are estimated to cost a year. They are worked out for standard occupancy, so they can differ from your own bills.' },
+  { title: 'Suggested improvements', text: 'Each recommended step, its typical cost, and how much it would improve the rating.' },
+  { title: 'Details of the property', text: 'The walls, roof, floor, windows, heating, hot water and lighting, each with a short description and a rating from very poor to very good.' },
+  { title: 'Floor area', text: 'The total floor area of the property, with the property type.' },
+  { title: 'Carbon emissions', text: 'The estimated carbon dioxide the home produces in a year.' },
+  { title: 'Who assessed it', text: 'The assessor, their accreditation, the certificate number and the date it is valid until, which is ten years.' },
+]
+
 export const metadata: Metadata = {
   title: 'Preparing for Your EPC Assessment',
   description:
@@ -66,6 +81,7 @@ const toc = [
   { id: 'on-the-day', text: 'On the day', level: 2 },
   { id: 'who-needs-to-be-there', text: 'Who needs to be there', level: 2 },
   { id: 'after-the-visit', text: 'After the visit', level: 2 },
+  { id: 'what-your-certificate-shows', text: 'What your certificate shows', level: 2 },
   { id: 'fees-and-changes', text: 'Changes, fees and payment', level: 2 },
 ]
 
@@ -683,6 +699,25 @@ export default function PreparingPage() {
                 </ul>
                 <p className="pp-after">
                   A lodged certificate can’t be edited, so the draft is your chance to flag anything that looks wrong.
+                </p>
+              </section>
+
+              <section id="what-your-certificate-shows" className="pp-sec" aria-labelledby="what-your-certificate-shows-h">
+                <h2 id="what-your-certificate-shows-h">What your certificate shows</h2>
+                <p className="pp-lede">
+                  Your EPC is the official certificate on the GOV.UK register. It shows:
+                </p>
+                <ul className="pp-list">
+                  {certificateShows.map((x) => (
+                    <li key={x.title}>
+                      <b>{x.title}</b>
+                      <p>{x.text}</p>
+                    </li>
+                  ))}
+                </ul>
+                <p className="pp-after">
+                  An EPC is an energy assessment, not a building survey or a test. It records what is there; it does not
+                  check the condition of the property, damp or safety.
                 </p>
               </section>
 

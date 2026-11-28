@@ -27,7 +27,7 @@ const ALLOWED = {
   'epc-for-selling-house.mdx': ['£200'], // SI 2012/3118 reg 38 penalty
   'epc-vs-floor-plan-vs-survey.mdx': ['£5,000'], // MEES penalty cap (unsourced survey range removed 29/10)
   'how-long-does-epc-last.mdx': ['£200', '£5,000'], // SI 2012/3118 reg 38 penalty; MEES total fine limit
-  'how-to-improve-epc-rating.mdx': ['£7,500', '£5,000'], // Boiler Upgrade Scheme heat pump and biomass grants (GOV.UK, checked 29/10)
+  'how-to-improve-epc-rating.mdx': ['£7,500', '£5,000', '£2,500', '£1,500'], // Boiler Upgrade Scheme: heat pump, biomass, air-to-air and off-gas top-up grants (GOV.UK, checked 28/11)
   'loft-insulation-epc-rating.mdx': ['£500'], // installer cost table removed 29/10 (unsourced)
   'what-epc-rating-do-i-need.mdx': ['£7,500', '£36,000', '£150', '£30,000'], // BUS grant, Warm Homes: Local Grant income limit, Warm Home Discount (GOV.UK, checked 30/10); Energy Independence Bill maximum fine (GOV.UK, checked 28/11)
 }
