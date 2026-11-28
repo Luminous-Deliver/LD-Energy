@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ShieldCheck } from 'lucide-react'
 import { ServiceStandards } from '@/components/sections/ServiceStandards'
 import { Container } from '@/components/ui/Container'
+import { AreaLinks } from '@/components/inner/AreaLinks'
 import { Ico } from '@/components/sections/home/HomeIcon'
 import { OnThisPage, type PageSection } from '@/components/inner/OnThisPage'
 import { RevealOnScroll } from '@/components/inner/RevealOnScroll'
@@ -495,6 +496,9 @@ export default function DomesticEpcPage() {
           <FaqList faqs={faqs} />
         </Container>
       </section>
+
+      {/* every area page, A to Z (28/11: cost-of-EPC-in-area searches land here) */}
+      <AreaLinks />
 
       <ReadNext steps={readNext} />
 
