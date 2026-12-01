@@ -37,3 +37,18 @@
 .bf__promise { margin-top: 10px; padding: 10px 12px; border-left: 2px solid var(--sage-700, #3A624E); background: rgba(58, 98, 78, .06); font-size: 14px; line-height: 1.5; color: var(--ink, #1E2235); }
 .bf__promise b { font-weight: 600; color: var(--sage-700, #3A624E); }
 .bf__promise a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Several homes in one booking (01/12/2026): one compact card per extra home, under the first home's size */
+.bf__homes { margin-top: 18px; display: grid; gap: 10px; }
+.bf__home { margin: 0; padding: 12px 14px 14px; border: 1px solid var(--hair, #DDDEE3); border-radius: 10px; background: #fff; min-width: 0; }
+.bf__home legend { padding: 0 6px; margin-left: -6px; font-size: 15px; font-weight: 600; color: var(--ink, #1E2235); }
+.bf__home-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 8px; align-items: center; }
+.bf__home-row select { min-height: 48px; }
+.bf__home-remove { min-height: 48px; padding: 0 10px; font-size: 15px; color: var(--ink-quiet, #4F546B); text-decoration: underline; text-underline-offset: 2px; }
+.bf__home-err { margin-top: 6px; font-size: 14px; color: #B42318; }
+.bf__homes-add { justify-self: start; min-height: 44px; font-size: 16px; font-weight: 600; color: var(--sage-700, #3A624E); text-decoration: underline; text-underline-offset: 3px; }
+.bf__homes-note { font-size: 14px; line-height: 1.5; color: var(--ink-quiet, #4F546B); }
+@media (max-width: 759px) {
+  .bf__home-row { grid-template-columns: minmax(0, 1fr); }
+  .bf__home-row .bf__home-remove { grid-column: 1 / -1; justify-self: start; min-height: 40px; padding: 0; }
+}

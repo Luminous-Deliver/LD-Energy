@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { sourcePages, ctaIds } from '@/lib/enquiry-attribution'
 import { REFERRER_HOST_RE, LANDING_PAGE_RE, SOURCE_TAG_RE } from '@/lib/landing'
-import { submittedAreaChoices, bandForArea, legacyArea, parseExactArea, FLOOR_AREA_ERROR, TOP_BAND } from '@/lib/floor-area'
+import { MAX_HOMES } from '@/lib/pricing-estimate'
+import { areaChoices, submittedAreaChoices, bandForArea, legacyArea, parseExactArea, FLOOR_AREA_ERROR, TOP_BAND } from '@/lib/floor-area'
 import { propertyTypes, dwellingTypes, services, customerTypes, speeds, BULK, ukPostcodeRegex, LEGACY_EXPRESS_SPEED, SAME_DAY_LODGEMENT_SPEED, isPastVisitDate, PAST_DATE_ERROR } from '@/lib/booking-options'
 
 export const foundViaChoices = [
@@ -66,6 +67,16 @@ export const contactSchema = z
    * would make people guess precisely rather than usefully.
    */
   propertyCount: z.string().trim().max(60).optional().or(z.literal('')),
+  /**
+   * Further homes on the same booking (01/12/2026), after the first, whose answers stay in the fields above. Same
+   * service, speed and add-ons; each its own type, size, address and postcode. Up to MAX_HOMES in all.
+   */
+  properties: z.array(z.object({
+    dwellingType: z.union([z.enum(dwellingTypes), z.literal('')]),
+    areaBand: z.union([z.enum(areaChoices), z.literal('')]),
+    address: z.string().trim().max(300),
+    postcode: z.string().trim().toUpperCase().max(12),
+  })).max(MAX_HOMES - 1, `Up to ${MAX_HOMES} homes in one request. For more, choose Several properties.`).optional().default([]),
   consent: z.boolean().refine(value => value, 'Please confirm you agree to be contacted'),
   /** Optional, unticked by default (Abdul 02/11/2026): one email about L&D Digital. PECR consent, never assumed. */
   digitalOptIn: z.boolean().optional().default(false),
@@ -99,6 +110,9 @@ export const contactSchema = z
     }
 
     if (isBulk) {
+      if (data.properties.length) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['properties'], message: 'List the homes in the box below instead.' })
+      }
       if (!data.propertyCount) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -140,6 +154,14 @@ export const contactSchema = z
         message: 'Please enter a valid UK postcode',
       })
     }
+
+    data.properties.forEach((home, i) => {
+      const n = i + 2
+      if (!home.dwellingType) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['properties', i, 'dwellingType'], message: `Property ${n}: choose the property type` })
+      if (!home.areaBand) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['properties', i, 'areaBand'], message: `Property ${n}: choose a size, or Not sure` })
+      if (home.address.length < 5) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['properties', i, 'address'], message: `Property ${n}: enter the address` })
+      if (!ukPostcodeRegex.test(home.postcode)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['properties', i, 'postcode'], message: `Property ${n}: enter a valid UK postcode` })
+    })
   })
 
 export type ContactInput = z.infer<typeof contactSchema>

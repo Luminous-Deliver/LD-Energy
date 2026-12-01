@@ -115,6 +115,8 @@ export interface EnquirySummaryInput {
   name: string; phone: string; email: string; address: string; postcode: string
   services: string[]; areaBand?: string; floorArea?: string; customerType: string; speed: string; dwellingType?: string
   improvementPlan?: boolean; energyReport?: boolean; propertyCount?: string; preferredDate?: string; notes?: string
+  /** Homes after the first on a several-homes booking. */
+  properties?: Array<{ dwellingType?: string; areaBand?: string; address?: string; postcode?: string }>
 }
 
 /**
@@ -135,6 +137,7 @@ export function enquirySummaryText(data: EnquirySummaryInput): string {
     ...(data.improvementPlan && !data.services.includes(PRE_ASSESSMENT) ? ['Add-on: EPC Improvement Plan'] : []),
     ...(data.energyReport && data.services.includes(PRE_ASSESSMENT) ? ['Also: a separate energy report (no extra charge)'] : []),
     ...(isBulk ? (data.address ? [`Properties and postcodes: ${data.address}`] : []) : [`Address: ${[data.address, data.postcode].filter(Boolean).join(', ')}`]),
+    ...(isBulk ? [] : (data.properties ?? []).map((h, i) => `Property ${i + 2}: ${[h.dwellingType, h.areaBand ? areaLabel(h.areaBand) : '', h.address, h.postcode].filter(Boolean).join(', ')}`)),
     ...(data.preferredDate ? [`Preferred date: ${formatPreferredDate(data.preferredDate)}`] : []),
     ...(data.notes ? [`Notes: ${data.notes}`] : []),
     '',

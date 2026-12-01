@@ -194,6 +194,7 @@ export async function POST(req: Request) {
     sourceTag: parsed.data.sourceTag,
     foundVia: parsed.data.foundVia || undefined,
     propertyCount: parsed.data.propertyCount || undefined,
+    properties: parsed.data.services.includes('Bulk / Agency Enquiry') ? [] : parsed.data.properties,
     customerType: parsed.data.customerType,
     services: parsed.data.services,
     improvementPlan: parsed.data.improvementPlan,
@@ -215,7 +216,9 @@ export async function POST(req: Request) {
   }
   const { text, html } = buildBusinessEmail(data, meta)
   // Bulk enquiries have no postcode; keep the "EPC booking:" prefix, booking-followup.py matches it.
-  const subject = `EPC booking: ${data.name} — ${data.services.includes('Bulk / Agency Enquiry') ? 'Portfolio' : areaLabel(data.areaBand, data.floorArea)}${data.postcode ? ` (${data.postcode})` : ''}`
+  // Several homes: the count instead of one size, the first home's postcode.
+  const homes = 1 + (data.properties?.length ?? 0)
+  const subject = `EPC booking: ${data.name} — ${bulk ? 'Portfolio' : homes > 1 ? `${homes} homes` : areaLabel(data.areaBand, data.floorArea)}${data.postcode ? ` (${data.postcode})` : ''}`
   const confirmation = buildCustomerEmail(data, meta)
 
   const apiKey = cfEnv.RESEND_API_KEY || process.env.RESEND_API_KEY

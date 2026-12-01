@@ -12,7 +12,7 @@
  */
 import { site } from '@/lib/site'
 import { areaLabel, legacyArea, TOP_BAND } from '@/lib/floor-area'
-import { guideEstimate, guidePrice, PLAN_LABEL, ENERGY_REPORT_LABEL, type GuideEstimate } from '@/lib/pricing-estimate'
+import { guideEstimate, guidePrice, multiEstimate, PLAN_LABEL, ENERGY_REPORT_LABEL, type ExtraHome, type GuideEstimate, type MultiEstimate } from '@/lib/pricing-estimate'
 import { boroughMeta } from '@/lib/boroughs'
 import { SAME_DAY_LODGEMENT_SPEED, NEXT_DAY_VISIT_SPEED } from '@/lib/booking-options'
 import { deliveredList, formatPreferredDate, hasPrepChecklist, nextSteps, OPENING_HOURS, prepChecklist, PREP_PATH, serviceLabel, TENANT_NOTICE } from '@/lib/booking-copy'
@@ -40,6 +40,8 @@ export interface BookingEmailInput extends EnquiryAttribution, LandingContext {
   services: string[]
   /** Bulk enquiries only: roughly how many properties. */
   propertyCount?: string
+  /** Homes after the first on a several-homes booking (01/12/2026). Empty or absent on a single home. */
+  properties?: ExtraHome[]
   improvementPlan?: boolean
   /** Pre-Assessment only: the free separate energy report. */
   energyReport?: boolean
@@ -237,6 +239,62 @@ function priceCard(data: BookingEmailInput, e: GuideEstimate, opts: { totalLabel
   return card('Price', inner)
 }
 
+// ---------------------------------------------------------------- several homes (01/12/2026)
+
+/** Every home on the booking, the first being the booking's own fields. */
+function allHomes(data: BookingEmailInput): Required<ExtraHome>[] {
+  return [
+    { dwellingType: data.dwellingType || '', areaBand: data.areaBand || legacyArea(data.propertyType) || '', address: data.address, postcode: data.postcode },
+    ...(data.properties ?? []).map(h => ({ dwellingType: h.dwellingType || '', areaBand: h.areaBand || '', address: h.address || '', postcode: h.postcode || '' })),
+  ]
+}
+
+/** "Flat, 41–55 m²", with the first home's own typed figure when it gave one. */
+function homeLine(data: BookingEmailInput, home: Required<ExtraHome>, i: number): string {
+  return [home.dwellingType, areaLabel(home.areaBand, i === 0 ? data.floorArea : undefined)].filter(Boolean).join(', ')
+}
+
+function multiTotal(m: MultiEstimate): string | null {
+  return m.total !== null ? `${m.isStartingPrice ? 'From ' : ''}£${m.total}` : null
+}
+
+/** Each home's line and guide, then the shared-trip saving. */
+function multiLines(data: BookingEmailInput, m: MultiEstimate): Array<[string, string]> {
+  const lines: Array<[string, string]> = allHomes(data).map((home, i) => {
+    const e = m.homes[i]
+    return [`Property ${i + 1}: ${homeLine(data, home, i)}`, e.state === 'priced' && e.total !== null ? guidePrice(e, e.total) : 'To confirm']
+  })
+  if (m.sharedTripSaving) lines.push(['Shared trip, same postcode', `-£${m.sharedTripSaving}`])
+  return lines
+}
+
+/** One row per home with its guide, then the shared-trip saving and the total. */
+function multiPriceCard(data: BookingEmailInput, m: MultiEstimate, opts: { totalLabel: string; note: string; status?: boolean }): string {
+  const lines = multiLines(data, m)
+  const total = multiTotal(m) ?? 'To be confirmed'
+  const status = opts.status
+    ? `<tr><td colspan="2" style="padding:0 16px 14px"><span style="display:inline-block;padding:3px 8px;border-radius:4px;background:${SAGE_100};font-size:12px;font-weight:600;color:${SAGE}">${escapeHtml(`${m.count} homes · ${m.state === 'priced' ? (m.isStartingPrice ? 'starting price' : 'standard guide prices') : 'a size to confirm'}`)}</span></td></tr>`
+    : ''
+  const inner = `${lines.map(([k, v], i) => `<tr>
+        <td style="padding:${i ? 6 : 12}px 16px 0;font-size:14px;line-height:1.45;color:${INK}">${escapeHtml(k)}</td>
+        <td style="padding:${i ? 6 : 12}px 16px 0;font-size:14px;color:${INK};text-align:right;white-space:nowrap;vertical-align:top">${escapeHtml(v)}</td>
+      </tr>`).join('')}
+      <tr><td colspan="2" style="padding:12px 16px 0"><div style="border-top:1px solid ${HAIR};font-size:0;line-height:0">&nbsp;</div></td></tr>
+      <tr>
+        <td style="padding:10px 16px 0;font-size:15px;font-weight:600;color:${INK}">${escapeHtml(opts.totalLabel)}</td>
+        <td style="padding:8px 16px 0;font-family:${SERIF};font-size:28px;font-weight:600;color:${SAGE};text-align:right;white-space:nowrap">${escapeHtml(total)}</td>
+      </tr>
+      <tr><td colspan="2" style="padding:6px 16px 12px;font-size:12px;line-height:1.55;color:${MUTED}">${escapeHtml(opts.note)}</td></tr>${status}`
+  return card('Price', inner)
+}
+
+/** What the customer may still save by grouping visits, beyond the same-postcode saving already taken. */
+export function sharedTripNote(m: MultiEstimate): string {
+  return m.sharedTripMax > m.sharedTripSaving
+    ? 'Homes visited on the same day within 23 minutes of each other: £5 off each one after the first. Abdul confirms this when he quotes.'
+    : ''
+}
+
 /** "Bing (bing.com), landed on /areas/newham; form on the pricing page, “hero” button". */
 function cameFrom(data: EnquiryAttribution & LandingContext & { areaPage?: string; foundVia?: string }, device?: string): Row[] {
   const form = [
@@ -257,15 +315,22 @@ function cameFrom(data: EnquiryAttribution & LandingContext & { areaPage?: strin
 
 export function buildBusinessEmail(data: BookingEmailInput, meta: BookingMeta) {
   const e = guideEstimate(data)
+  const multi = !e.isBulk && (data.properties?.length ?? 0) > 0
+  const m = multiEstimate(data)
   const first = data.name.trim().split(/\s+/)[0] || 'the customer'
   const tel = `tel:${data.phone.replace(/[^\d+]/g, '')}`
   const whatsapp = `https://wa.me/${whatsappDigits(data.phone)}`
-  const total = e.state === 'priced' && e.total !== null ? guidePrice(e, e.total) : null
+  const total = multi ? multiTotal(m) : e.state === 'priced' && e.total !== null ? guidePrice(e, e.total) : null
   const pc = meta.postcodeCheck
 
   const summary = [
     data.services.map(serviceLabel).join(' + '),
-    ...(e.isBulk ? [data.propertyCount ? `${data.propertyCount} homes` : 'portfolio'] : [
+    ...(e.isBulk ? [data.propertyCount ? `${data.propertyCount} homes` : 'portfolio'] : multi ? [
+      `${m.count} homes`,
+      pc?.status === 'ok' ? pc.borough : data.postcode,
+      e.express ? (e.speedName ?? 'faster lodgement').toLowerCase() : e.isLodged ? 'standard' : '',
+      e.improvementPlan ? 'Improvement Plan' : '',
+    ] : [
       data.dwellingType,
       areaLabel(data.areaBand || legacyArea(data.propertyType), data.floorArea),
       pc?.status === 'ok' ? pc.borough : data.postcode,
@@ -291,6 +356,7 @@ export function buildBusinessEmail(data: BookingEmailInput, meta: BookingMeta) {
     ['Service', text(data.services.map(serviceLabel).join(' + '))],
     ...(e.isBulk
       ? [['Homes', text(data.propertyCount || 'Not given')] as Row]
+      : multi ? [['Homes', text(`${m.count}, listed below`)] as Row]
       : [['Property type', text(data.dwellingType || 'Not given')] as Row, ['Floor area', text(area)] as Row]),
     ['Turnaround', text(turnaround(data, e))],
     ...(e.canHavePlan ? [['Improvement Plan', text(e.planIncluded ? 'Included' : e.improvementPlan ? `Added (+£${e.improvementPlan})` : 'Not added')] as Row] : []),
@@ -299,8 +365,14 @@ export function buildBusinessEmail(data: BookingEmailInput, meta: BookingMeta) {
   ]
 
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([data.address, data.postcode].filter(Boolean).join(', '))}`
+  const mapsFor = (address: string, postcode: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([address, postcode].filter(Boolean).join(', '))}`
+  const linkStyle = `color:${SAGE};font-weight:600;font-size:13px`
   const home: Row[] = e.isBulk
     ? [['Addresses', text(data.address || 'Not given')]]
+    : multi ? [
+        ...allHomes(data).map((h, i): Row => [`Property ${i + 1}`, { html: `${escapeHtml(homeLine(data, h, i))}<br>${escapeHtml(`${h.address}, ${h.postcode}`).replace(/\n/g, '<br>')}<br><a href="${escapeHtml(mapsFor(h.address, h.postcode))}" style="${linkStyle}">Open in Google Maps</a> · <a href="${escapeHtml(epcRegisterHref(h.postcode))}" style="${linkStyle}">Existing EPCs</a>` }]),
+        ...(pc ? [['Postcode check, property 1', pc.status === 'ok' && pc.inLondon ? text(postcodeCheckLine(pc)) : flag(postcodeCheckLine(pc))] as Row] : []),
+      ]
     : [
         ['Address', { html: `${escapeHtml(data.address)}<br><a href="${escapeHtml(mapsHref)}" style="color:${SAGE};font-weight:600;font-size:13px">Open in Google Maps</a>` }],
         ['Postcode', { html: `${escapeHtml(data.postcode)}<br><a href="${escapeHtml(epcRegisterHref(data.postcode))}" style="color:${SAGE};font-weight:600;font-size:13px">Check existing EPCs on GOV.UK</a>` }],
@@ -333,8 +405,10 @@ export function buildBusinessEmail(data: BookingEmailInput, meta: BookingMeta) {
         <tr><td>
           ${card('The customer', rows(customer))}
           ${card('The job', rows(job))}
-          ${card(e.isBulk ? 'The homes' : 'The home', rows(home))}
-          ${priceCard(data, e, { totalLabel: 'Guide price shown', note: 'What the form showed them. Confirm the real price in writing.', status: true })}
+          ${card(e.isBulk || multi ? 'The homes' : 'The home', rows(home))}
+          ${multi
+            ? multiPriceCard(data, m, { totalLabel: 'Guide total shown', note: `What the form showed them: each home priced as a single booking${m.sharedTripSaving ? ', less the shared-trip saving for homes at the same postcode' : ''}. Other same-day homes within 23 minutes are your call. Confirm the real price in writing.`, status: true })
+            : priceCard(data, e, { totalLabel: 'Guide price shown', note: 'What the form showed them. Confirm the real price in writing.', status: true })}
           ${card('Details', rows(details))}
         </td></tr>
         <tr><td style="padding:4px 2px 0;font-size:11px;line-height:1.5;color:${MUTED}">Sent by the quote form on epc.luminousanddeliver.co.uk to the business inbox.</td></tr>`
@@ -345,9 +419,9 @@ export function buildBusinessEmail(data: BookingEmailInput, meta: BookingMeta) {
     '',
     ...[...customer, ...job, ...home].map(([k, v]) => `${k}: ${plain(v)}`),
     '',
-    ...priceLines(data, e).map(([k, v]) => `${k}: ${v}`),
+    ...(multi ? multiLines(data, m) : priceLines(data, e)).map(([k, v]) => `${k}: ${v}`),
     total ? `Guide price shown: ${total}` : '',
-    `Price status: ${priceStatus(e)}`,
+    multi ? `Price status: ${m.count} homes, ${m.state === 'priced' ? 'standard guide prices' : 'a size to confirm'}` : `Price status: ${priceStatus(e)}`,
     '',
     ...details.map(([k, v]) => `${k}: ${plain(v)}`),
     '',
@@ -365,6 +439,8 @@ export function buildCustomerEmail(data: BookingEmailInput, meta: Pick<BookingMe
   const first = data.name.trim().split(/\s+/)[0] || 'there'
   const e = guideEstimate(data)
   const bulk = e.productKind === 'bulk'
+  const multi = !bulk && (data.properties?.length ?? 0) > 0
+  const m = multiEstimate(data)
   const showPrep = hasPrepChecklist(e.productKind)
   // the checklist below already covers access, so the step that repeats it goes
   const steps = nextSteps(e.productKind, data.speed, e.energyReport).filter((s) => !(showPrep && s.startsWith('Before the visit')))
@@ -377,6 +453,8 @@ export function buildCustomerEmail(data: BookingEmailInput, meta: Pick<BookingMe
   if (bulk) {
     request.push(['Homes', text(data.propertyCount || 'To be confirmed')])
     if (data.address) request.push(['Addresses', text(data.address)])
+  } else if (multi) {
+    allHomes(data).forEach((h, i) => request.push([`Property ${i + 1}`, text(`${homeLine(data, h, i)}\n${h.address}, ${h.postcode}`)]))
   } else {
     if (data.dwellingType) request.push(['Property type', text(data.dwellingType)])
     request.push(['Floor area', text(areaLabel(data.areaBand || legacyArea(data.propertyType), data.floorArea))])
@@ -424,7 +502,9 @@ export function buildCustomerEmail(data: BookingEmailInput, meta: Pick<BookingMe
           <p style="margin:0 0 10px;font-size:16px;color:${INK}">Hi ${escapeHtml(first)},</p>
           <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:${INK}">${escapeHtml(intro)}</p>
           ${card('Your request', rows(request))}
-          ${priceCard(data, e, { totalLabel: 'Guide price', note: customerPriceNote })}
+          ${multi
+            ? multiPriceCard(data, m, { totalLabel: 'Guide total', note: [customerPriceNote, sharedTripNote(m)].filter(Boolean).join(' ') })
+            : priceCard(data, e, { totalLabel: 'Guide price', note: customerPriceNote })}
           ${box(`${label('What happens next')}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${stepRows}</table>`)}
           ${delivered.length ? box(`${label('What you receive')}${bullets(delivered)}`) : ''}
           ${showPrep ? box(`${label('Before your visit')}${bullets(prepChecklist)}<p style="margin:2px 0 8px;font-size:14px"><a href="${prepUrl}" style="font-weight:600;color:${SAGE}">Please read before your visit</a></p>`, SAGE_50) : ''}
@@ -442,7 +522,9 @@ export function buildCustomerEmail(data: BookingEmailInput, meta: Pick<BookingMe
   const txt =
     `Hi ${first},\n\n${intro}\n\nYour reference: ${meta.reference}\n\nYour request:\n` +
     request.map(([k, v]) => `  ${k}: ${plain(v).replace(/\n/g, ' ')}`).join('\n') +
-    (lines.length
+    (multi
+      ? `\n\nGuide price:\n${multiLines(data, m).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n  Total: ${multiTotal(m) ?? 'to be confirmed'}. ${[customerPriceNote, sharedTripNote(m)].filter(Boolean).join(' ')}`
+      : lines.length
       ? `\n\nGuide price:\n${lines.map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n  Total: ${guidePrice(e, e.total ?? 0)}. ${customerPriceNote}`
       : `\n\nGuide price: ${bulk ? 'Quoted individually, home by home.' : 'Price to be confirmed. We’ll confirm the size and price from your property details.'}`) +
     `\n\nWhat happens next:\n${steps.map((s, i) => `  ${i + 1}. ${s}`).join('\n')}` +

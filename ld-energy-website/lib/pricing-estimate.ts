@@ -1,5 +1,5 @@
-import { pricing, priceFrom, site, largerHomes, largerHomePrice, type PricingBand } from '@/lib/site'
-import { PRE_ASSESSMENT, speedSurcharge, speedName } from '@/lib/booking-options'
+import { pricing, priceFrom, site, largerHomes, largerHomePrice, portfolioRates, type PricingBand } from '@/lib/site'
+import { PRE_ASSESSMENT, speedSurcharge, speedName, ukPostcodeRegex } from '@/lib/booking-options'
 import { areaBands, isRetiredArea, legacyArea, parseExactArea, type AreaBand } from '@/lib/floor-area'
 
 /**
@@ -293,4 +293,85 @@ export function guideEstimateLine(e: GuideEstimate): string {
   return e.isStartingPrice
     ? `From £${e.total} starting price (${parts.join(', ')}) — large property, confirm the real quote`
     : `£${e.total} guide (${parts.join(', ')}) — confirm the real quote`
+}
+
+/* ------------------------------------------------------------------ several homes in one booking (01/12/2026) */
+
+/** One more home on a booking, after the first (whose answers stay in the booking's own fields). */
+export interface ExtraHome {
+  dwellingType?: string
+  areaBand?: string
+  address?: string
+  postcode?: string
+}
+
+/** The most homes one booking can list: more than this is a portfolio, quoted by hand. */
+export const MAX_HOMES = 10
+
+/** Same building or street: the one shared-trip case the form can recognise by itself. */
+export function postcodeKey(postcode?: string): string {
+  return (postcode || '').replace(/\s+/g, '').toUpperCase()
+}
+
+/**
+ * The published shared-trip rule (lib/site.ts `portfolioRates`, Abdul 28/10/2026), for one group of homes visited
+ * together: the first is full price, £5 off each one after it, on an EPC or a floor plan booked on its own, never below
+ * £65. The home that is charged in full is the one the floor would protect anyway, so the customer gets the rule's
+ * whole saving (five flats at 38/62/38/55/77 m²: £385 less £15).
+ */
+function sharedTripOff(homes: GuideEstimate[]): number {
+  const offs = homes
+    .filter(h => h.state === 'priced' && (h.productKind === 'epc' || h.productKind === 'floorPlan') && h.baseGuide !== null)
+    .map(h => Math.max(0, Math.min(portfolioRates.sameDayOff, (h.baseGuide as number) - portfolioRates.floor)))
+    .sort((a, b) => a - b)
+  // only homes AFTER the first save: with every eligible home in the group, the first (smallest) one pays in full
+  return offs.length > 1 ? offs.slice(1).reduce((sum, off) => sum + off, 0) : 0
+}
+
+export interface MultiEstimate {
+  /** One estimate per home, the first being the booking's own fields. */
+  homes: GuideEstimate[]
+  count: number
+  /** Priced when every home is; otherwise the size of at least one is still to be confirmed. */
+  state: GuideEstimate['state']
+  isStartingPrice: boolean
+  /** Sum of each home's own guide, extras included. Null until every home is priced. */
+  subtotal: number | null
+  /** Saving applied now: homes at the same full postcode, which share a trip by definition. */
+  sharedTripSaving: number
+  /** The most the rule could save if every home were visited together, shown as "up to". */
+  sharedTripMax: number
+  total: number | null
+}
+
+/**
+ * Guide price for a booking with several homes: each priced exactly as a single booking (same service, speed and
+ * add-ons for every home), then the shared-trip saving for homes at an identical postcode. Homes at different postcodes
+ * may still share a trip within 23 minutes; that is Abdul's call when he quotes, so the form only says "up to".
+ */
+export function multiEstimate(opts: Parameters<typeof guideEstimate>[0] & { postcode?: string; properties?: readonly ExtraHome[] }): MultiEstimate {
+  const shared = { services: opts.services, speed: opts.speed, improvementPlan: opts.improvementPlan, energyReport: opts.energyReport }
+  const extras = opts.properties ?? []
+  const homes = [guideEstimate(opts), ...extras.map(h => guideEstimate({ ...shared, areaBand: h.areaBand }))]
+  const postcodes = [opts.postcode, ...extras.map(h => h.postcode)]
+  const allPriced = homes.every(h => h.state === 'priced' && h.total !== null)
+  const groups = new Map<string, GuideEstimate[]>()
+  homes.forEach((h, i) => {
+    const key = postcodeKey(postcodes[i])
+    if (!ukPostcodeRegex.test(key)) return
+    groups.set(key, [...(groups.get(key) ?? []), h])
+  })
+  const sharedTripSaving = [...groups.values()].reduce((sum, group) => sum + sharedTripOff(group), 0)
+  const subtotal = allPriced ? homes.reduce((sum, h) => sum + (h.total as number), 0) : null
+  const state = homes.some(h => h.state === 'manual-quote') ? 'manual-quote' : allPriced ? 'priced' : 'awaiting-area'
+  return {
+    homes,
+    count: homes.length,
+    state,
+    isStartingPrice: homes.some(h => h.isStartingPrice),
+    subtotal,
+    sharedTripSaving,
+    sharedTripMax: sharedTripOff(homes),
+    total: subtotal === null ? null : subtotal - sharedTripSaving,
+  }
 }

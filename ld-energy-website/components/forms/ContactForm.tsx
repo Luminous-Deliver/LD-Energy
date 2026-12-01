@@ -3,18 +3,18 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { landingContext } from '@/lib/landing'
 import { usePathname } from 'next/navigation'
-import { Controller, useForm, type FieldErrors } from 'react-hook-form'
+import { Controller, useFieldArray, useForm, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, ArrowRight, Check, HelpCircle, KeyRound, Mail, MessageCircle, Phone, ShieldAlert, WifiOff } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, HelpCircle, KeyRound, Mail, MessageCircle, Phone, Plus, ShieldAlert, WifiOff } from 'lucide-react'
 import { Field, Input, Select, Textarea } from '@/components/ui/Input'
 import { cn } from '@/lib/cn'
-import { pricing, site, maxBundleSaving, formatPrice, SAME_DAY_LODGEMENT_SURCHARGE, NEXT_DAY_VISIT_SURCHARGE } from '@/lib/site'
+import { pricing, site, maxBundleSaving, formatPrice, portfolioRates, SAME_DAY_LODGEMENT_SURCHARGE, NEXT_DAY_VISIT_SURCHARGE } from '@/lib/site'
 import { areaBands, areaLabel, bandForArea, parseExactArea, TOP_BAND } from '@/lib/floor-area'
 import { RollingPrice } from './RollingPrice'
 import { EmailTypoHint } from './EmailTypoHint'
 import { CopyDelivery } from './CopyDelivery'
 import { EMAIL_UNREACHABLE_MESSAGE } from '@/lib/email-check'
-import { guideEstimate, guideEstimateRows, guidePrice, PLAN_LABEL, ENERGY_REPORT_LABEL } from '@/lib/pricing-estimate'
+import { guideEstimate, guideEstimateRows, guidePrice, multiEstimate, MAX_HOMES, PLAN_LABEL, ENERGY_REPORT_LABEL, type MultiEstimate } from '@/lib/pricing-estimate'
 import {
   turnaroundCopy, includedList, contactStepIntro, serviceChoices, serviceLabel, customerTypeChoices, nextSteps,
   formatPreferredDate, enquirySummaryText, dwellingChoices, whatYouGet, deliveredList, whatsappFormText, visitDateNote,
@@ -42,6 +42,42 @@ const QUOTE_FIELDS: (keyof ContactInput)[] = ['customerType', 'services', 'dwell
 const TITLES = ['Your guide price', 'Timing and access', 'Your details']
 const GATES: (keyof ContactInput)[][] = [QUOTE_FIELDS, ['speed', 'preferredDate', 'notes']]
 const LAST = TITLES.length
+
+/**
+ * Several homes (01/12/2026): each extra home's type and size are step-1 questions, checked with the first home's;
+ * their addresses wait for the details step, so they are not in this gate.
+ */
+type GatePath = Parameters<ReturnType<typeof useForm<ContactInput>>['trigger']>[0]
+function homeGate(count: number): string[] {
+  return Array.from({ length: count }, (_, i) => [`properties.${i}.dwellingType`, `properties.${i}.areaBand`]).flat()
+}
+const HOME_FIELDS = ['dwellingType', 'areaBand', 'address', 'postcode'] as const
+type HomeErrors = Partial<Record<(typeof HOME_FIELDS)[number], { message?: string }>> | undefined
+
+/** Every problem as [element id / field name, message], the extra homes' ones by their own field. */
+function errorPaths(errorFields: FieldErrors<ContactInput>): Array<[string, string]> {
+  return Object.entries(errorFields).flatMap(([name, error]): Array<[string, string]> => {
+    if (name !== 'properties') return [[name === 'turnstileToken' ? 'security-check' : name, String(error?.message ?? '')]]
+    const homes = (Array.isArray(error) ? error : []) as HomeErrors[]
+    const own: Array<[string, string]> = homes.flatMap((home, i) => home
+      ? HOME_FIELDS.filter(k => home[k]?.message).map((k): [string, string] => [`properties.${i}.${k}`, String(home[k]?.message)]) : [])
+    const root = (error as { message?: string } | undefined)?.message
+    return root ? [...own, ['properties', root]] : own
+  })
+}
+
+/** "Flat, 41–55 m²" for each home, the first from the booking's own fields. */
+function homeLabels(v: Pick<ContactInput, 'dwellingType' | 'areaBand' | 'floorArea'> & { properties?: ContactInput['properties'] }): string[] {
+  return [
+    [v.dwellingType, areaLabel(v.areaBand, v.floorArea)],
+    ...(v.properties ?? []).map(h => [h.dwellingType, h.areaBand ? areaLabel(h.areaBand) : 'size not chosen']),
+  ].map(parts => parts.filter(Boolean).join(', '))
+}
+
+/** "£385", "From £410", or '' while a size is still to come. */
+function multiTotalText(m: MultiEstimate): string {
+  return m.total !== null ? `${m.isStartingPrice ? 'From ' : ''}£${formatPrice(m.total)}` : ''
+}
 
 /**
  * Phones: system C, "Answers fold away" (Abdul 23/10/2026: "C is perfect for mobile"). The same form and the same
@@ -204,18 +240,25 @@ function RequestSent({ data, confirmationSent, confirmationId, focusRef, onReset
   const estimate = guideEstimate(data)
   const kind = estimate.productKind
   const firstName = data.name.trim().split(/\s+/)[0]
-  const guide = estimate.state === 'priced' && estimate.total !== null ? guidePrice(estimate, estimate.total) : undefined
+  const multi = !estimate.isBulk && (data.properties?.length ?? 0) > 0
+  const m = multiEstimate(data)
+  const homes = [{ address: data.address, postcode: data.postcode }, ...(data.properties ?? [])]
+  const labels = homeLabels(data)
+  const guide = multi ? multiTotalText(m) || undefined
+    : estimate.state === 'priced' && estimate.total !== null ? guidePrice(estimate, estimate.total) : undefined
   // what the chosen service delivers (v7, approved 22/10/2026): the card's own list, as the confirmation email
   const delivered = deliveredList(kind, { improvementPlan: estimate.improvementPlan > 0, energyReport: estimate.energyReport })
   const rows: [string, string][] = [
     ['Service', data.services.map(serviceLabel).join(' + ')],
     ...(estimate.isBulk ? [['Properties', data.propertyCount || 'To be confirmed'] as [string, string]]
+      : multi ? homes.map((h, i): [string, string] => [`Property ${i + 1}`, `${labels[i]}, ${h.address}, ${h.postcode}`])
       : [['Property type', data.dwellingType || 'Not selected'] as [string, string], ['Floor area', areaLabel(data.areaBand, data.floorArea)] as [string, string]]),
     ...(estimate.isLodged && data.speed === SAME_DAY_LODGEMENT_SPEED ? [['Turnaround', 'Same-day lodgement'] as [string, string]] : []),
     ...(estimate.isLodged && data.speed === NEXT_DAY_VISIT_SPEED ? [['Turnaround', 'Next-day visit and lodgement'] as [string, string]] : []),
     ...(estimate.improvementPlan ? [[PLAN_LABEL, `+£${estimate.improvementPlan}`] as [string, string]] : []),
     ...(estimate.energyReport ? [[ENERGY_REPORT_LABEL, 'Included at no extra charge'] as [string, string]] : []),
-    ['Guide estimate', guide ?? (estimate.isBulk ? 'Quoted individually' : 'Price to be confirmed')],
+    ...(multi && m.sharedTripSaving ? [['Shared trip, same postcode', `-£${m.sharedTripSaving}`] as [string, string]] : []),
+    [multi ? 'Guide total' : 'Guide estimate', guide ?? (estimate.isBulk ? 'Quoted individually' : 'Price to be confirmed')],
     ...(data.preferredDate && !estimate.isBulk ? [['Preferred date', formatPreferredDate(data.preferredDate)] as [string, string]] : []),
   ]
   return (
@@ -325,9 +368,18 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
       name: '', phone: '', email: '', address: '', postcode: '', services: ['EPC Certificate'], dwellingType: '',
       areaBand: '', floorArea: '', floorAreaUnknown: false, customerType: '', improvementPlan: false, energyReport: false, speed: 'Standard (72 hours)',
       areaPage, sourcePage: sourcePage || sourcePageForPath(pathname), ctaId: defaultCta,
-      propertyCount: '', preferredDate: '', notes: '', foundVia: '', website: '', turnstileToken: FORM_DRAFT ? 'draft-preview' : '', consent: false, digitalOptIn: false,
+      propertyCount: '', properties: [], preferredDate: '', notes: '', foundVia: '', website: '', turnstileToken: FORM_DRAFT ? 'draft-preview' : '', consent: false, digitalOptIn: false,
     },
   })
+
+  const { fields: homeFields, append: appendHome, remove: removeHome, replace: replaceHomes } = useFieldArray({ control, name: 'properties' })
+  // a new home's size takes focus once its card is drawn (a frame after the append is too early)
+  const focusHome = useRef<number | null>(null)
+  useEffect(() => {
+    if (focusHome.current === null) return
+    document.getElementById(idPrefix + `properties.${focusHome.current}.areaBand`)?.focus()
+    focusHome.current = null
+  }, [homeFields.length, idPrefix])
 
   useEffect(() => {
     if (initialised.current) return
@@ -456,7 +508,15 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
     publishQuote?.({ service: selectedService, areaBand: areaBand || '', floorArea: floorArea || '', customerType: customerType || '', speed, improvementPlan: !!improvementPlan, energyReport: !!energyReport })
   }, [publishQuote, selectedService, areaBand, floorArea, customerType, speed, improvementPlan, energyReport])
   const { isBulk, isLodged, canHavePlan, planIncluded, productKind } = estimate
-  const estimateText = estimate.state === 'awaiting-area' ? '' : estimate.state === 'priced' && estimate.total !== null
+  // several homes (01/12/2026): the same service for each, one total
+  const multi = !isBulk && homeFields.length > 0
+  const m = multiEstimate(values)
+  const labels = homeLabels(values)
+  const guideShown = multi ? multiTotalText(m)
+    : estimate.state === 'priced' && estimate.total !== null ? guidePrice(estimate, estimate.total) : ''
+  const estimateText = multi
+    ? (guideShown ? `Guide estimate: ${guideShown} for ${m.count} properties` : m.state === 'manual-quote' ? `${m.count} properties. Price to be confirmed from the property details.` : '')
+    : estimate.state === 'awaiting-area' ? '' : estimate.state === 'priced' && estimate.total !== null
     ? `Guide estimate: ${guidePrice(estimate, estimate.total)} · ${areaLabel(values.areaBand, values.floorArea)}`
     : isBulk ? 'Your portfolio will be quoted individually.' : "Price to be confirmed. We'll confirm the size and price from your property details."
 
@@ -479,7 +539,7 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
 
   function focusError(errorFields: FieldErrors<ContactInput>) {
     // Follow visible DOM order; the schema's object-key order is not the user's reading order.
-    const names = new Set(Object.keys(errorFields))
+    const names = new Set(errorPaths(errorFields).map(([name]) => name))
     const input = Array.from(formRef.current?.querySelectorAll<HTMLElement>('input, textarea, button') || [])
       .find(element => names.has(element.getAttribute('name') || '') && element.getClientRects().length > 0)
     focusBookingElement(input || document.getElementById(fid('security-check')))
@@ -487,7 +547,8 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
 
   async function next() {
     start()
-    if (await trigger(GATES[step - 1])) {
+    const gate = step === 1 ? [...GATES[0], ...homeGate((getValues('properties') ?? []).length)] : GATES[step - 1]
+    if (await trigger(gate as GatePath)) {
       conversionEvent('form_step_complete', { ...quoteContextFromForm(getValues()), step })
       moveFocus.current = true; setStep(step === 1 && getValues('services').includes(BULK) ? LAST : step + 1)
     } else {
@@ -519,11 +580,11 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
   async function railAdvance(from: RailId) {
     window.clearTimeout(railTimer.current)
     start()
-    const gate = RAIL_GATES[from]
-    if (!(await trigger(gate))) {
+    const gate: string[] = from === 'price' ? [...RAIL_GATES.price, ...homeGate((getValues('properties') ?? []).length)] : RAIL_GATES[from]
+    if (!(await trigger(gate as GatePath))) {
       // the price's gate is the whole of desktop step 1, so its first problem may sit on an earlier question
-      const field = gate.find(name => getFieldState(name).invalid)
-      const owner = field && FIELD_RAIL[field]
+      const field = gate.find(name => getFieldState(name as keyof ContactInput).invalid)
+      const owner = field && FIELD_RAIL[field as keyof ContactInput]
       if (owner && owner !== from) { railGo(owner); return }
       requestAnimationFrame(() => {
         const invalid = formRef.current?.querySelector<HTMLElement>('.bf-st.is-open [aria-invalid="true"]')
@@ -550,7 +611,8 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
   /** After a refused send on a phone: the first problem on a folded question reopens it, else the usual focus. */
   function railError(errorFields: FieldErrors<ContactInput>) {
     const list = railOrder(getValues('services').includes(BULK))
-    const owners = new Set(Object.keys(errorFields).map(name => FIELD_RAIL[name as keyof ContactInput]).filter(Boolean))
+    const owners = new Set(errorPaths(errorFields).map(([name]) => name.startsWith('properties')
+      ? (/\.(dwellingType|areaBand)$/.test(name) ? 'price' : 'details') : FIELD_RAIL[name as keyof ContactInput]).filter(Boolean))
     const first = list.find(id => owners.has(id))
     if (first) railGo(first)
     else focusError(errorFields)
@@ -606,6 +668,7 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
   const chooseService = (value: string) => {
     serviceTouched.current = true
     if (value === BULK && getValues('customerType') === 'Homeowner') { setValue('customerType', ''); rememberCustomerType('', window.history) }
+    if (value === BULK) replaceHomes([])
     setValue('services', [value as ContactInput['services'][number]], { shouldValidate: !!errors.services })
     // No hidden add-on survives a change of service: the paid plan only exists on the EPC and the
     // bundle (moving between those two keeps it), the free energy report only on the Pre-Assessment.
@@ -640,6 +703,66 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
   const bandPicked = !!values.areaBand && values.areaBand !== 'unknown'
   const showAreaDesk = showArea || bandPicked
   const areaUnder: string = areaHost ?? (bandPicked && values.areaBand ? values.areaBand : TOP_BAND)
+
+  /* ------------------------------------------------------------- several homes (01/12/2026) */
+  const addHome = () => {
+    const next = homeFields.length
+    focusHome.current = next
+    appendHome({ dwellingType: getValues('dwellingType') || '', areaBand: '', address: '', postcode: '' }, { shouldFocus: false })
+    start(); rememberSelection()
+  }
+  const homesEditor = !isBulk && (
+    <div className="bf__homes">
+      {homeFields.map((field, i) => {
+        const err = errors.properties?.[i]
+        const message = err?.dwellingType?.message || err?.areaBand?.message
+        return (
+          <fieldset key={field.id} className="bf__home" aria-describedby={message ? fid(`properties-${i}-error`) : undefined}>
+            <legend>Property {i + 2}</legend>
+            <div className="bf__home-row">
+              <Select id={fid(`properties.${i}.dwellingType`)} aria-label={`Property ${i + 2}: property type`} hasError={!!err?.dwellingType} aria-invalid={!!err?.dwellingType}
+                {...register(`properties.${i}.dwellingType`, { onChange: () => { if (errors.properties?.[i]?.dwellingType) void trigger(`properties.${i}.dwellingType`) } })}>
+                <option value="">Property type</option>
+                {dwellingChoices.map(option => <option key={option.value} value={option.value}>{option.value}</option>)}
+              </Select>
+              <Select id={fid(`properties.${i}.areaBand`)} aria-label={`Property ${i + 2}: floor area`} hasError={!!err?.areaBand} aria-invalid={!!err?.areaBand}
+                {...register(`properties.${i}.areaBand`, { onChange: () => { if (errors.properties?.[i]?.areaBand) void trigger(`properties.${i}.areaBand`) } })}>
+                <option value="">Floor area</option>
+                {areaBands.map((b, j) => {
+                  const row = baseTotal(b)
+                  return <option key={b} value={b}>{pricing[j].areaLabel}{row.baseGuide !== null ? `, ${guidePrice(row, row.baseGuide)}` : ''}</option>
+                })}
+                <option value="unknown">Not sure of the size</option>
+              </Select>
+              <button type="button" className="bf__home-remove" aria-label={`Remove property ${i + 2}`} onClick={() => { removeHome(i); rememberSelection() }}>Remove</button>
+            </div>
+            {message && <p id={fid(`properties-${i}-error`)} role="alert" className="bf__home-err">{message}</p>}
+          </fieldset>
+        )
+      })}
+      {homeFields.length + 1 < MAX_HOMES
+        ? <button type="button" className="bf__homes-add inline-flex items-center gap-1.5" onClick={addHome}>
+            <Plus aria-hidden="true" className="h-4 w-4" />{homeFields.length ? 'Add another property' : 'More than one property? Add another'}
+          </button>
+        : <p className="bf__homes-note">That&rsquo;s {MAX_HOMES} properties, the most for one request. For more, choose Several properties above.</p>}
+      {homeFields.length > 0 && <p className="bf__homes-note">The service, speed and extras you choose apply to every property. You&rsquo;ll add the addresses on the last step.</p>}
+    </div>
+  )
+  const multiHead = <>
+    <p className="bf__est-label">Estimated guide price, {m.count} properties</p>
+    {m.state === 'priced' && m.total !== null
+      ? <p className="bf__price">{m.isStartingPrice && <small>From</small>}<b data-price className="tabular-nums"><RollingPrice text={`£${formatPrice(m.total)}`} /></b><span>for all {m.count}, no VAT to add</span></p>
+      : <p className="bf__price bf__price--text"><b data-price>{m.state === 'manual-quote' ? 'Price to be confirmed' : 'Choose each size'}</b></p>}
+    <dl className="bf__rows">
+      {m.homes.map((h, i) => (
+        <div key={i}><dt>Property {i + 1}<span className="block text-sm text-secondary-600">{labels[i]}</span></dt>
+          <dd className="tabular-nums">{h.state === 'priced' && h.total !== null ? guidePrice(h, h.total) : h.state === 'manual-quote' ? 'To confirm' : 'Choose size'}</dd></div>
+      ))}
+      {m.sharedTripSaving > 0 && <div><dt>Shared trip, same postcode</dt><dd className="tabular-nums">-£{m.sharedTripSaving}</dd></div>}
+    </dl>
+    {(estimate.express > 0 || estimate.improvementPlan > 0) && <p className="bf__for">Each price includes {[estimate.speedName?.toLowerCase(), estimate.improvementPlan ? 'the Improvement Plan' : ''].filter(Boolean).join(' and ')}.</p>}
+    {m.sharedTripMax > m.sharedTripSaving && <p className="bf__save">Visited on the same day within {portfolioRates.travelMinutes} minutes of each other? £{portfolioRates.sameDayOff} off each one after the first{m.count > 2 ? `, up to £${m.sharedTripMax}` : ''}. Confirmed with your quote.</p>}
+  </>
 
   const planChoice = canHavePlan && !planIncluded && (
     <label ref={planBox} className="bf-check bf-check--offer" onAnimationEnd={event => event.currentTarget.classList.remove('is-pulsing')}>
@@ -699,7 +822,7 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
 
   /** The estimate panel's parts: the desktop panel shows them in this order, the phone's price question moves the
    *  extras up under the price, as prototype C. */
-  const estHead = <>
+  const estHead = multi ? multiHead : <>
     <p className="bf__est-label">Estimated guide price</p>
     {isBulk ? (
       <><p className="bf__price bf__price--text"><b>Quote</b></p><p className="bf__for">Several properties are quoted individually.</p></>
@@ -855,6 +978,7 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
               {errors.areaBand && <p id={fid('areaBand-error')} role="alert" className="mt-2 text-sm text-red-700">{errors.areaBand.message}</p>}
             </fieldset>
           )}
+          {homesEditor}
         </div>
 
         <div className="bf__est" data-estimate>
@@ -902,9 +1026,9 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
     <p className="text-sm text-secondary-700">Fields marked * are required.</p>
     {showErrors && Object.keys(errors).length > 0 && <div role="alert" ref={errSumRef} tabIndex={-1} className="bf__errsum rounded-lg border border-danger p-3 text-sm text-red-700">
       <p className="font-semibold">Please check the following:</p>
-      <ul>{Object.entries(errors).map(([name, error]) => <li key={name}><a href={`#${fid(name === 'turnstileToken' ? 'security-check' : name)}`} className="inline-block py-2 underline" onClick={event => {
-        event.preventDefault(); focusBookingElement(document.getElementById(fid(name === 'turnstileToken' ? 'security-check' : name)))
-      }}>{error?.message}</a></li>)}</ul>
+      <ul>{errorPaths(errors).map(([name, message]) => <li key={name}><a href={`#${fid(name)}`} className="inline-block py-2 underline" onClick={event => {
+        event.preventDefault(); focusBookingElement(document.getElementById(fid(name)))
+      }}>{message}</a></li>)}</ul>
     </div>}
     <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
       <Field label="Full name" htmlFor={fid('name')} required error={errors.name?.message}><Input id={fid('name')} autoComplete="name" {...register('name')} /></Field>
@@ -914,11 +1038,21 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
         <EmailTypoHint id={fid('email-typo')} className="text-sm text-secondary-700" email={watch('email')} onAccept={fixed => setValue('email', fixed, { shouldValidate: true })} />
       </div>
       {isBulk && <Field label="How many properties?" htmlFor={fid('propertyCount')} required error={errors.propertyCount?.message} hint="A rough number is fine." className="sm:col-span-2"><Input id={fid('propertyCount')} placeholder="e.g. 12, or 20+" {...register('propertyCount')} /></Field>}
-      <Field label={isBulk ? 'Properties and postcodes' : 'Property address'} htmlFor={fid('address')} required={!isBulk} error={errors.address?.message}
+      <Field label={isBulk ? 'Properties and postcodes' : multi ? 'Property 1 address' : 'Property address'} htmlFor={fid('address')} required={!isBulk} error={errors.address?.message}
         hint={isBulk ? 'Optional. Paste a list if you have one, or supply it later.' : undefined} className="sm:col-span-2">
         <Textarea id={fid('address')} rows={isBulk ? 5 : 2} autoComplete={isBulk ? 'off' : 'street-address'} {...register('address')} />
       </Field>
-      {!isBulk && <Field label="Postcode" htmlFor={fid('postcode')} required error={errors.postcode?.message}><Input id={fid('postcode')} autoComplete="postal-code" {...register('postcode')} /></Field>}
+      {!isBulk && <Field label={multi ? 'Property 1 postcode' : 'Postcode'} htmlFor={fid('postcode')} required error={errors.postcode?.message}><Input id={fid('postcode')} autoComplete="postal-code" {...register('postcode')} /></Field>}
+      {multi && homeFields.map((field, i) => (
+        <div key={field.id} className="contents">
+          <Field label={`Property ${i + 2} address`} htmlFor={fid(`properties.${i}.address`)} required error={errors.properties?.[i]?.address?.message} hint={labels[i + 1]} className="sm:col-span-2">
+            <Textarea id={fid(`properties.${i}.address`)} rows={2} autoComplete="off" {...register(`properties.${i}.address`)} />
+          </Field>
+          <Field label={`Property ${i + 2} postcode`} htmlFor={fid(`properties.${i}.postcode`)} required error={errors.properties?.[i]?.postcode?.message}>
+            <Input id={fid(`properties.${i}.postcode`)} autoComplete="off" {...register(`properties.${i}.postcode`)} />
+          </Field>
+        </div>
+      ))}
       <Field label="How did you find us?" htmlFor={fid('foundVia')} hint="Optional. It helps us know what's working." className="sm:col-span-2">
         <Select id={fid('foundVia')} {...register('foundVia')}>
           <option value="">Choose one (optional)</option>
@@ -964,7 +1098,7 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
 
   /* ------------------------------------------------------------- phones: the rail (C, approved 23/10/2026) */
   const railList = railOrder(isBulk)
-  const railGuide = estimate.state === 'priced' && estimate.total !== null ? guidePrice(estimate, estimate.total) : ''
+  const railGuide = guideShown
   const railQ = (text: string) => <h3 className="bf-q" tabIndex={-1} data-rail-q>{text}</h3>
   const railLegend = (text: string) => <legend className="bf-q" tabIndex={-1} data-rail-q>{text}</legend>
   const railGoButton = (from: RailId, label: string) => (
@@ -977,7 +1111,7 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
       case 'service': return serviceTabLabels[selectedService] || serviceLabel(selectedService)
       case 'dwelling': return values.dwellingType || ''
       case 'size': return areaLabel(areaBand, floorArea)
-      case 'price': return railGuide || (isBulk ? 'Quoted individually' : 'Price to be confirmed')
+      case 'price': return (railGuide && multi ? `${railGuide}, ${m.count} properties` : railGuide) || (isBulk ? 'Quoted individually' : 'Price to be confirmed')
       case 'timing': return [isLodged ? speedOption?.name : '', values.preferredDate ? formatPreferredDate(values.preferredDate) : ''].filter(Boolean).join(' · ') || 'No date requested'
       default: return ''
     }
@@ -1096,6 +1230,7 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
       )
       case 'price': return <>
         {railQ('Your guide price')}
+        {homesEditor}
         <div className="bf__est bf__est--rail" data-estimate>
           {estHead}{estExtras}{estGet}{estFine}
           {values.customerType === 'Landlord (tenanted)' && <p className="bf__note bf__note--key"><KeyRound aria-hidden="true" className="bf__note-ico" />Please let your tenants know about the visit and include any access arrangements in the notes.</p>}
@@ -1220,7 +1355,7 @@ export function ContactForm({ areaPage, sourcePage, variant = 'page', context, i
       {step === LAST && <p className="bf__reply"><b>Same working-day reply</b>, with your exact price and available times.</p>}
       {step === LAST && <p className="bf__promise">Lodged within 72 hours as standard. Move or cancel free with 24 hours’ notice. <a href="/terms#cancellation">Booking terms</a></p>}
       <div className="bf__foot">
-        <p>Questions first? <a href={formWhatsappHref(values, estimate.state === 'priced' && estimate.total !== null ? guidePrice(estimate, estimate.total) : undefined)} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>, and what you’ve chosen so far comes with it.</p>
+        <p>Questions first? <a href={formWhatsappHref(values, guideShown || undefined)} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>, and what you’ve chosen so far comes with it.</p>
       </div>
     </form>
   )
