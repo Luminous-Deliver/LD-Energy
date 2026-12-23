@@ -31,10 +31,12 @@ jobs:
       - name: Contact route reaches Turnstile verification
         # A schema-valid enquiry with a dummy token must be refused by Turnstile (400),
         # proving the route runs end to end up to the email step. 503 = a secret is missing.
+        # The address must be on a domain that takes mail: since 29/10/2026 the route refuses any other
+        # address before it reaches Turnstile (lib/email-check.ts), so example.invalid failed daily.
         run: |
           code=$(curl -sS --retry 2 -o contact.json -w '%{http_code}' -X POST "$SITE/api/contact" \
             -H 'Content-Type: application/json' \
-            -d '{"name":"Health Check","phone":"07000 000000","email":"health-check@example.invalid","address":"1 Health Check Road","postcode":"E15 1AA","services":["Floor Plan"],"dwellingType":"Flat","areaBand":"71-95","customerType":"Letting agent / firm","improvementPlan":false,"speed":"Standard (72 hours)","sourcePage":"contact","ctaId":"direct","propertyCount":"","preferredDate":"","notes":"","website":"","turnstileToken":"health-check-dummy-token","consent":true}')
+            -d '{"name":"Health Check","phone":"07000 000000","email":"health-check@luminousanddeliver.co.uk","address":"1 Health Check Road","postcode":"E15 1AA","services":["Floor Plan"],"dwellingType":"Flat","areaBand":"71-95","customerType":"Letting agent / firm","improvementPlan":false,"speed":"Standard (72 hours)","sourcePage":"contact","ctaId":"direct","propertyCount":"","preferredDate":"","notes":"","website":"","turnstileToken":"health-check-dummy-token","consent":true}')
           cat contact.json; echo
           test "$code" = "400"
           grep -q 'Security verification failed' contact.json
