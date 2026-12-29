@@ -18,6 +18,8 @@ const staticRoutes: Array<{ path: string; priority: number; changeFreq: Metadata
   { path: '/faq',                     priority: 0.7, changeFreq: 'monthly' },
   { path: '/preparing-for-your-epc',  priority: 0.6, changeFreq: 'monthly' },
   { path: '/about',                   priority: 0.6, changeFreq: 'monthly' },
+  // Honest triage page (29/12/2026): we are domestic-only; this URL still earns impressions.
+  { path: '/commercial-epc',          priority: 0.5, changeFreq: 'monthly' },
   // /quote is noindex since 08/11/2026 (see app/quote/page.tsx), so it stays out of the sitemap.
   { path: '/contact',                 priority: 0.7, changeFreq: 'monthly' },
   { path: '/guides',                    priority: 0.8, changeFreq: 'weekly'  },

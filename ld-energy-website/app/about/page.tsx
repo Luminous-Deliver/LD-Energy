@@ -63,7 +63,7 @@ const steps = [
 
 /** Approved by Abdul 23/10/2026 (About board Q3). */
 const dont = [
-  { title: 'Commercial EPCs', body: 'Shops, offices and other non-domestic buildings need a non-domestic assessor.' },
+  { title: 'Commercial EPCs', body: 'Shops, offices and other non-domestic buildings need a non-domestic assessor.', href: '/commercial-epc' },
   { title: 'Building or homebuyer surveys', body: 'An EPC rates energy use. It does not report on the condition of the building.' },
   { title: 'Measured building surveys', body: 'Our floor plans are illustrative and come with a note saying so.' },
   { title: 'Retrofit assessments', body: 'We can tell you what the EPC recommends. A full retrofit assessment is a separate service.' },
@@ -259,7 +259,7 @@ export default function AboutPage() {
             <p className="ab-p ab-quiet">Better to know before you book. These need a different specialist.</p>
           </div>
           <ul className="ab-dont">
-            {dont.map((d) => <li key={d.title}><CrossIcon /><b>{d.title}</b><span>{d.body}</span></li>)}
+            {dont.map((d) => <li key={d.title}><CrossIcon /><b>{'href' in d && d.href ? <Link className="in-link" href={d.href}>{d.title}</Link> : d.title}</b><span>{d.body}</span></li>)}
           </ul>
         </Container>
       </section>

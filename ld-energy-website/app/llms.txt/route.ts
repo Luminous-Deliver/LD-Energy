@@ -38,6 +38,8 @@ function body(): string {
 ## What we do
 L&D Energy is the EPC trading brand of ${site.parentBrand}. We are an Elmhurst and Quidos accredited Domestic Energy Assessor (DEA) providing official Energy Performance Certificates (EPCs) and professional laser-measured floor plans for residential properties across all 32 London boroughs plus the City of London.
 
+We do NOT provide commercial (non-domestic) EPCs for shops, offices or other business premises; those require a non-domestic energy assessor. A dwelling above commercial premises, an HMO or the residential part of a mixed-use building may still need a domestic EPC, which we do provide. Details: ${site.url}/commercial-epc
+
 ## Key facts
 - Accreditation: ${site.assessor.scheme} (${site.assessor.accreditationNumber})
 - Assessor: ${site.assessor.name}, ${site.assessor.qualification}
@@ -108,6 +110,16 @@ quote before booking.
 - About: ${site.url}/about
 - Exact quote: ${site.url}/quote
 - Contact and general questions: ${site.url}/contact
+- Commercial EPCs (we don't do them — domestic only): ${site.url}/commercial-epc
+
+## Markdown versions
+Clean Markdown twins of the key pages, generated from the same data as this file:
+- Domestic EPC service: ${site.url}/services/domestic-epc.md
+- Floor plans service: ${site.url}/services/floor-plans.md
+- Pricing: ${site.url}/pricing.md
+- For landlords: ${site.url}/landlords.md
+- For sellers: ${site.url}/sellers.md
+- Commercial EPCs (domestic only): ${site.url}/commercial-epc.md
 
 ## Area pages
 We have dedicated pages for every London borough we cover: ${areaNames.join(', ')}.

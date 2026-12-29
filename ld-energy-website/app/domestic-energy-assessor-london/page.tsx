@@ -122,7 +122,7 @@ const faqs: Faq[] = [
   },
   {
     q: 'Is a domestic energy assessor the same as a commercial energy assessor?',
-    a: 'No. A domestic energy assessor (DEA) assesses residential homes using RdSAP. Commercial (non-domestic) properties require a non-domestic energy assessor using different methodology. L&D Energy specialises in domestic EPCs for houses and flats.',
+    a: 'No. A domestic energy assessor (DEA) assesses residential homes using RdSAP. Commercial (non-domestic) properties require a non-domestic energy assessor using different methodology. L&D Energy specialises in domestic EPCs for houses and flats — see https://epc.luminousanddeliver.co.uk/commercial-epc for which side of the line a flat over a shop, HMO or mixed-use home falls on.',
   },
 ]
 
