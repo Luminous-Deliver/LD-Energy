@@ -286,8 +286,8 @@ html { font-synthesis-weight: none; }
 
 /* ---------------------------------------------------------- consent banner --- */
 /* Asks before Google Analytics and PostHog (lib/tracking-consent.ts). It takes the phone bars' place at the foot of the
-   screen while it waits, and steps aside while someone is using a form. */
-.cb { position: fixed; z-index: 50; left: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); padding: 18px 20px 20px;
+   screen while it waits, and steps aside while someone is using a form. Right on a computer: the left covers the prices. */
+.cb { position: fixed; z-index: 50; right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); padding: 18px 20px 20px;
   background: var(--ground); border: 1px solid var(--hair-strong); border-radius: var(--r-sm); color: var(--ink); }
 .cb__title { margin: 0; font: 400 20px/1.25 var(--font-serif); color: var(--ink); }
 .cb__text { margin: 8px 0 0; font: 400 15px/1.5 var(--font-sans); color: var(--ink-quiet); }
