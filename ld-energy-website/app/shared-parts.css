@@ -283,3 +283,23 @@ html { font-synthesis-weight: none; }
   .signoff__name { clip-path: none; }
   .signoff__wrap[data-in="true"] .signoff__name, .cf-pulse { animation: none; }
 }
+
+/* ---------------------------------------------------------- consent banner --- */
+/* Asks before Google Analytics and PostHog (lib/tracking-consent.ts). It takes the phone bars' place at the foot of the
+   screen while it waits, and steps aside while someone is using a form. */
+.cb { position: fixed; z-index: 50; left: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); padding: 18px 20px 20px;
+  background: var(--ground); border: 1px solid var(--hair-strong); border-radius: var(--r-sm); color: var(--ink); }
+.cb__title { margin: 0; font: 400 20px/1.25 var(--font-serif); color: var(--ink); }
+.cb__text { margin: 8px 0 0; font: 400 15px/1.5 var(--font-sans); color: var(--ink-quiet); }
+.cb__text a { color: var(--sage-700); text-decoration: underline; text-underline-offset: 3px; }
+.cb__acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.cb :focus-visible { outline: 2px solid var(--sage-700); outline-offset: 3px; }
+body:has(.cb) :is(.dock, .hp-quotebar) { display: none !important; }
+body:has(main form:focus-within) .cb { display: none; }
+@media (max-width: 759px) {
+  .cb { left: 0; right: 0; bottom: 0; width: auto; border-width: 1px 0 0; border-radius: 0;
+    padding: 14px max(16px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .cb__title { font-size: 18px; }
+  .cb__text { margin-top: 6px; font-size: 14px; line-height: 1.45; }
+  .cb__acts { margin-top: 12px; }
+}

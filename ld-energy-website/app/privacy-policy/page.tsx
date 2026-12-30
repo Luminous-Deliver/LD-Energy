@@ -46,7 +46,7 @@ export default function PrivacyPolicyPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageSchema) }} />
       <LegalPage
       title="Privacy Policy"
-      lastUpdated="2 November 2026"
+      lastUpdated="30 December 2026"
       breadcrumbs={[
         { href: '/', label: 'Home' },
         { href: '/privacy-policy', label: 'Privacy Policy' },
@@ -102,7 +102,8 @@ export default function PrivacyPolicyPage() {
         <li>Elmhurst Energy and Quidos, our accreditation schemes</li>
         <li>Resend, our transactional email provider</li>
         <li>Cloudflare, for website hosting, security checks, email routing and website statistics</li>
-        <li>Google, for the business email inbox used to handle correspondence</li>
+        <li>Google, for the business email inbox used to handle correspondence and, only if you accept, Google Analytics</li>
+        <li>PostHog, only if you accept, for website analytics and recordings, stored in the EU</li>
         <li>Your letting agent or solicitor, only if you ask us to send the certificate directly</li>
       </ul>
       <p>We do not sell your data and we do not share it for marketing purposes.</p>
@@ -140,7 +141,12 @@ export default function PrivacyPolicyPage() {
 
       <h2>9. Website statistics and browser storage</h2>
       <p>We use Cloudflare Web Analytics to understand aggregate page use and loading performance so we can improve this website. Its beacon does not use analytics cookies, local storage or fingerprinting to recognise you across visits. It sends page and referrer locations with query strings and fragments removed, browser/device information and performance measurements. Cloudflare discards the source IP address at its nearest data centre rather than storing it in its analytics databases or logs.</p>
-      <p>We use these statistics only to improve this service, under the statistical-purpose exception to the storage and access consent rules. You can object using the controls below. We do not send enquiry contents or customer identities to Web Analytics and do not join its statistics to individual enquiry records. We do not use GA4, advertising trackers or session recordings.</p>
+      <p>We use these statistics only to improve this service, under the statistical-purpose exception to the storage and access consent rules. You can object using the controls below. We do not send enquiry contents or customer identities to Web Analytics and do not join its statistics to individual enquiry records.</p>
+      <h3>Google Analytics and PostHog, only if you accept</h3>
+      <p>These two are off until you choose Accept, and we rely on your consent for them. They tell us which pages people visit, how far they get through the quote form (the service, the size band and the step), and whether they tap Call, WhatsApp or email. PostHog also records visits: the pages as they appear on your screen, with taps, scrolling and mouse movement, so we can see where people get stuck. Both also show us the type of device used and the rough area a visit comes from, such as a town or city.</p>
+      <p>What you type is hidden in your browser before a recording is sent, and so is all the text inside our forms and the confirmation that follows them. We do not send your name, phone number, email or property address to either service, and we do not use them for advertising.</p>
+      <p>Google Analytics sets cookies whose names start with <code>_ga</code>, which last up to two years. PostHog keeps an identifier in your browser&rsquo;s storage, under a name starting with <code>ph_</code>, until you reject or clear it. Both hold a random number that recognises this browser on a later visit to this website. Google may process this information outside the UK, under the safeguards described in section 5.</p>
+      <p>You can change your mind below at any time. Rejecting deletes what they stored in this browser. Your choice itself is kept in your browser as <code>ld-energy-tracking</code>, and it does not affect your quote, booking or price.</p>
       <p>A separate, controlled service/source label accompanies your actual enquiry so we can understand which website route generated it. Where your browser provides it, the enquiry also carries the name of the website that sent you here (for example google.com) and the first page you opened on this site; never the full link, search words or tracking codes, and nothing is stored on your device for this. We also look up the postcode you give on postcodes.io, an open-data service, to see which borough it is in. Successful enquiries, qualified enquiries and confirmed bookings are assessed from our business records; analytics page views do not establish that a booking happened.</p>
       <AnalyticsChoices />
       <p>When you choose, this browser stores a single on/off preference called <code>ld-energy-analytics</code>. It contains no visitor identifier or contact details and remains until changed or browser storage is cleared. An earlier rejection stored by the old banner is honoured. We also respect supported Do Not Track and Global Privacy Control signals. If browser storage is unavailable, optional analytics stays off.</p>

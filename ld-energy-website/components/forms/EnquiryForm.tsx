@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { conversionEvent } from '@/lib/conversion-events'
 import { landingContext } from '@/lib/landing'
 import { EmailTypoHint } from './EmailTypoHint'
 import { EMAIL_UNREACHABLE_MESSAGE } from '@/lib/email-check'
@@ -47,7 +48,7 @@ export function EnquiryForm() {
     try {
       const response = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, ...landingContext() }) })
       const body: { ok?: boolean; delivered?: boolean; code?: string } = await response.json().catch(() => ({}))
-      if (response.ok && body.ok && body.delivered) { done(); return }
+      if (response.ok && body.ok && body.delivered) { conversionEvent('general_enquiry_submitted'); done(); return }
       if (body.code === 'email') { setStatus('idle'); setError('email', { type: 'server', message: EMAIL_UNREACHABLE_MESSAGE }); setFocus('email'); return }
       resetTurnstile(); setStatus('error')
       setProblem(body.code === 'security' ? 'The security check expired. Tick it again, then send. Your message is still here.' : 'We couldn’t send this online. Your message is still here, or reach us another way below.')

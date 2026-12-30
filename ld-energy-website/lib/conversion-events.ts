@@ -1,11 +1,11 @@
 import { areaChoices } from '@/lib/floor-area'
 import { quoteServices, type QuoteService } from '@/lib/quote-context'
 
-type FunnelEvent = 'form_start' | 'form_step_complete' | 'enquiry_submitted' | 'service_selection' | 'estimator_use' | 'guide_feedback' | 'quote_dialog_open'
+type FunnelEvent = 'form_start' | 'form_step_complete' | 'enquiry_submitted' | 'general_enquiry_submitted' | 'service_selection' | 'estimator_use' | 'guide_feedback' | 'quote_dialog_open'
 interface EventContext { service?: QuoteService; area?: string; step?: number; guide?: string; answer?: 'yes' | 'no' }
 
 /** Collector-independent boundary. No network, storage, identifiers or customer data.
- * A future consent-aware adapter may subscribe; no analytics platform is installed. */
+ * components/layout/OptInAnalytics.tsx subscribes, and passes these on only after an opt-in. */
 export function conversionEvent(name: FunnelEvent, context: EventContext = {}) {
   if (typeof window === 'undefined') return
   const detail: Record<string, string | number> = { name }

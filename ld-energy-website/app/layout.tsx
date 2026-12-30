@@ -6,6 +6,8 @@ import { PhoneDock } from '@/components/layout/PhoneDock'
 import { HashScroll } from '@/components/layout/HashScroll'
 import { QuoteDialog } from '@/components/forms/QuoteDialog'
 import { WebAnalytics } from '@/components/layout/WebAnalytics'
+import { OptInAnalytics } from '@/components/layout/OptInAnalytics'
+import { ConsentBanner } from '@/components/layout/ConsentBanner'
 import { SignOff } from '@/components/layout/SignOff'
 import { site, pricing, priceFrom, SAME_DAY_LODGEMENT_SURCHARGE, NEXT_DAY_VISIT_SURCHARGE } from '@/lib/site'
 import { areaServedLondon } from '@/lib/boroughs'
@@ -188,6 +190,9 @@ const localBusinessSchema = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const cfBeaconToken = process.env.NEXT_PUBLIC_CF_BEACON_TOKEN
+  // public IDs; with neither set, nothing is loaded and nobody is asked
+  const ga4Id = process.env.NEXT_PUBLIC_GA4_ID
+  const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY
   const waHref = whatsappQuoteHref()
   return (
     <html lang="en-GB" className={`${jost.variable} ${sourceSerif.variable}`}>
@@ -216,6 +221,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* every quote link opens this over the page when it can; /quote is the page it falls back to */}
         <QuoteDialog />
         <WebAnalytics token={cfBeaconToken} />
+        <OptInAnalytics ga4Id={ga4Id} posthogKey={posthogKey} />
+        <ConsentBanner enabled={!!(ga4Id || posthogKey)} />
       </body>
     </html>
   )
