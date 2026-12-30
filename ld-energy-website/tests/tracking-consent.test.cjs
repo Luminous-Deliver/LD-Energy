@@ -1,12 +1,16 @@
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
-const { trackingConsent, setTrackingConsent, trackingConsentKey, cleanUrl, contactMethod, withoutUnknownQuery, maskReplayAttribute } = require('../lib/tracking-consent.ts')
+const { trackingConsent, setTrackingConsent, trackingConsentKey, cleanUrl, contactMethod, withoutUnknownQuery, maskReplayAttribute, shouldRemind } = require('../lib/tracking-consent.ts')
 
-let values
+let values, loadType
 beforeEach(() => {
   values = new Map()
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { doNotTrack: null } })
   globalThis.localStorage = { getItem: (k) => values.get(k) ?? null, setItem: (k, v) => values.set(k, v) }
+  const session = new Map()
+  globalThis.sessionStorage = { getItem: (k) => session.get(k) ?? null, setItem: (k, v) => session.set(k, v), clear: () => session.clear() }
+  loadType = 'navigate'
+  Object.defineProperty(globalThis, 'performance', { configurable: true, value: { getEntriesByType: () => [{ type: loadType }] } })
   globalThis.window = new EventTarget()
 })
 
@@ -35,6 +39,28 @@ test('browser privacy signals beat a stored yes', () => {
   navigator.doNotTrack = null
   navigator.globalPrivacyControl = true
   assert.equal(trackingConsent(), 'denied')
+})
+
+test('a banner rejection is reminded after a refresh or on a later visit, and stays off', () => {
+  assert.equal(shouldRemind(), false)
+  setTrackingConsent('denied')
+  assert.equal(shouldRemind(), false) // the next page of the same visit
+  loadType = 'reload'
+  assert.equal(shouldRemind(), true)
+  loadType = 'navigate'
+  sessionStorage.clear()
+  assert.equal(shouldRemind(), true)
+  assert.equal(trackingConsent(), 'denied')
+  navigator.globalPrivacyControl = true
+  assert.equal(shouldRemind(), false)
+})
+
+test('rejecting on the privacy page, or accepting, ends the reminders', () => {
+  loadType = 'reload'
+  assert.equal(setTrackingConsent('never'), 'denied')
+  assert.equal(shouldRemind(), false)
+  setTrackingConsent('granted')
+  assert.equal(shouldRemind(), false)
 })
 
 test('no storage means off', () => {

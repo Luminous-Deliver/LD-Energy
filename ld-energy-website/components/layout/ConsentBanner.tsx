@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { setTrackingConsent, trackingConsent, trackingConsentEvent } from '@/lib/tracking-consent'
+import { setTrackingConsent, shouldRemind, trackingConsent, trackingConsentEvent } from '@/lib/tracking-consent'
 
 // Never over a quote or an enquiry; the privacy page has the same choice in full.
 const QUIET_PATHS = ['/quote', '/contact', '/privacy-policy']
 
-/** Asks once. Accept and Reject look the same and take one tap each; ignoring it means off. */
+/** Asks, and reminds after a refresh or on a later visit if the answer was no (shouldRemind). Accept and Reject look the same and take one tap each; ignoring it means off. */
 export function ConsentBanner({ enabled }: { enabled: boolean }) {
   const pathname = usePathname()
   const [ask, setAsk] = useState(false)
@@ -15,7 +15,7 @@ export function ConsentBanner({ enabled }: { enabled: boolean }) {
   useEffect(() => {
     if (!enabled) return
     const sync = () => setAsk(trackingConsent() === 'unset')
-    sync()
+    setAsk(trackingConsent() === 'unset' || shouldRemind())
     window.addEventListener(trackingConsentEvent, sync)
     window.addEventListener('storage', sync)
     return () => { window.removeEventListener(trackingConsentEvent, sync); window.removeEventListener('storage', sync) }

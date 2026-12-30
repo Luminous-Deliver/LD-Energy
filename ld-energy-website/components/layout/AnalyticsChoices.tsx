@@ -15,12 +15,12 @@ export function AnalyticsChoices() {
   useEffect(() => { setEnabled(analyticsAllowed()); setTracking(trackingConsent()) }, [])
 
   function chooseTracking(choice: 'granted' | 'denied') {
-    const now = setTrackingConsent(choice)
+    const now = setTrackingConsent(choice === 'denied' ? 'never' : choice)
     if (now === 'denied') clearTrackers()
     setTracking(now)
     setTrackingMessage(choice === 'granted' && now !== 'granted'
       ? 'Your browser’s privacy setting keeps these off.'
-      : now === 'granted' ? 'Saved. They start when you open another page.' : 'Saved. They are off, and what they stored in this browser is deleted.')
+      : now === 'granted' ? 'Saved. They start when you open another page.' : 'Saved. They are off, what they stored in this browser is deleted, and we will not ask again.')
   }
 
   function choose(value: boolean) {

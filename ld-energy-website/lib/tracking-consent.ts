@@ -7,6 +7,7 @@ import { analyticsPreferenceKey } from '@/lib/analytics-preference'
  */
 export const trackingConsentKey = 'ld-energy-tracking'
 export const trackingConsentEvent = 'ld-energy:tracking-consent'
+const askedKey = 'ld-energy-tracking-asked'
 export type TrackingConsent = 'granted' | 'denied' | 'unset'
 
 export function trackingConsent(): TrackingConsent {
@@ -14,7 +15,8 @@ export function trackingConsent(): TrackingConsent {
     const nav = navigator as Navigator & { globalPrivacyControl?: boolean }
     if (nav.doNotTrack === '1' || nav.globalPrivacyControl) return 'denied'
     const choice = localStorage.getItem(trackingConsentKey)
-    if (choice === 'granted' || choice === 'denied') return choice
+    if (choice === 'granted') return choice
+    if (choice === 'denied' || choice === 'never') return 'denied'
     // someone who already said no to analytics here is not asked again
     if (localStorage.getItem(analyticsPreferenceKey) === 'off' || localStorage.getItem('cookie-consent') === 'declined') return 'denied'
     return 'unset'
@@ -23,11 +25,31 @@ export function trackingConsent(): TrackingConsent {
   }
 }
 
-/** Save the choice and tell the page. Returns what now applies: a browser privacy signal still wins. */
-export function setTrackingConsent(choice: 'granted' | 'denied'): TrackingConsent {
-  try { localStorage.setItem(trackingConsentKey, choice) } catch { return 'denied' }
+/**
+ * Save the choice and tell the page. Returns what now applies: a browser privacy signal still wins.
+ * 'denied' is Reject on the banner, which may remind later. 'never' is Reject on the privacy page, which ends the asking.
+ */
+export function setTrackingConsent(choice: 'granted' | 'denied' | 'never'): TrackingConsent {
+  try {
+    localStorage.setItem(trackingConsentKey, choice)
+    sessionStorage.setItem(askedKey, '1')
+  } catch { return 'denied' }
   window.dispatchEvent(new Event(trackingConsentEvent))
   return trackingConsent()
+}
+
+/**
+ * Whether a page that has just loaded reminds someone who rejected on the banner (Abdul, 30/12/2026): after a refresh or
+ * on a later visit, never while they move between pages. Tracking stays off throughout.
+ */
+export function shouldRemind(): boolean {
+  try {
+    if (trackingConsent() !== 'denied' || localStorage.getItem(trackingConsentKey) !== 'denied') return false
+    const nav = navigator as Navigator & { globalPrivacyControl?: boolean }
+    if (nav.doNotTrack === '1' || nav.globalPrivacyControl) return false
+    const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+    return entry?.type === 'reload' || !sessionStorage.getItem(askedKey)
+  } catch { return false }
 }
 
 const trackerKey = /^(_ga|_gid|_gat|ph_|__ph)/

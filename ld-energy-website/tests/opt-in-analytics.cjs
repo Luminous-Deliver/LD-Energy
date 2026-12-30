@@ -48,6 +48,15 @@ const checks = {
     await t.go('/pricing')
     assert.equal(await banner(t.page).count(), 0)
     assert.deepEqual(t.calls, []); assert.deepEqual((await t.stored()).cookies, [])
+    // a refresh reminds, and so does a later visit (a new tab has no session of its own yet); tracking stays off
+    await t.page.reload(); await t.page.waitForTimeout(900)
+    assert.equal(await banner(t.page).count(), 1, 'reminded after a refresh')
+    await banner(t.page).getByRole('button', { name: 'Reject' }).click()
+    assert.equal(await banner(t.page).count(), 0)
+    const later = await t.context.newPage()
+    await later.goto(base + '/pricing', { waitUntil: 'load' }); await later.waitForTimeout(900)
+    assert.equal(await banner(later).count(), 1, 'reminded on a later visit')
+    assert.deepEqual(t.calls, [])
     await t.context.close()
   },
   'Accept starts both, sends the funnel without personal data, and withdrawing clears it': async (browser) => {
@@ -60,7 +69,7 @@ const checks = {
     const [name, props] = (await t.events())[0]
     assert.equal(name, 'page_view'); assert.equal(props.page_location, `${base}/pricing?utm_source=test`)
     const config = await t.page.evaluate(() => Array.from(window.dataLayer).map((a) => Array.from(a)).find((a) => a[0] === 'config')[2])
-    assert.equal(config.cookie_domain, 'localhost'); assert.equal(config.send_page_view, false); assert.equal(config.allow_google_signals, false)
+    assert.equal(config.cookie_domain, new URL(base).hostname); assert.equal(config.send_page_view, false); assert.equal(config.allow_google_signals, false)
     await t.page.evaluate(() => {
       window.dispatchEvent(new CustomEvent('ld-energy:conversion', { detail: { name: 'enquiry_submitted', service: 'epc' } }))
       const a = document.querySelector('a[href^="tel:"]'); a.addEventListener('click', (e) => e.preventDefault()); a.click()
@@ -75,6 +84,8 @@ const checks = {
     assert.deepEqual((await t.stored()).keys.filter((k) => /ph_|_ga/.test(k)), [])
     await t.go('/pricing')
     assert.equal(t.calls.length, before); assert.equal(await banner(t.page).count(), 0)
+    await t.page.reload(); await t.page.waitForTimeout(900)
+    assert.equal(await banner(t.page).count(), 0, 'the privacy page ends the reminders')
     await t.context.close()
   },
   'the banner stays off the quote, contact and privacy pages, and off with a privacy signal': async (browser) => {
