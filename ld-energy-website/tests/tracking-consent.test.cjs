@@ -1,6 +1,6 @@
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
-const { trackingConsent, setTrackingConsent, trackingConsentKey, cleanUrl, contactMethod, withoutUnknownQuery } = require('../lib/tracking-consent.ts')
+const { trackingConsent, setTrackingConsent, trackingConsentKey, cleanUrl, contactMethod, withoutUnknownQuery, maskReplayAttribute } = require('../lib/tracking-consent.ts')
 
 let values
 beforeEach(() => {
@@ -51,6 +51,19 @@ test('addresses lose everything but campaign tags', () => {
 test('the address keeps our own choices and campaign tags, and nothing else', () => {
   assert.equal(withoutUnknownQuery('https://epc.example/quote?service=bulk&cta=inline&email=a%40b.c&gclid=1&utm_source=x#book'), 'https://epc.example/quote?service=bulk&cta=inline&utm_source=x#book')
   assert.equal(withoutUnknownQuery('https://epc.example/quote?service=a%40b.c'), 'https://epc.example/quote')
+})
+
+test('a campaign tag that holds a contact detail is dropped', () => {
+  assert.equal(cleanUrl('https://epc.example/?utm_source=a%40b.c&utm_term=07700%20900123&utm_campaign=spring-sale'), 'https://epc.example/?utm_campaign=spring-sale')
+  assert.equal(withoutUnknownQuery('https://epc.example/?utm_content=%2B447700900123&utm_medium=email'), 'https://epc.example/?utm_medium=email')
+})
+
+test('a recording keeps no message written into a contact link', () => {
+  assert.equal(maskReplayAttribute('href', 'https://wa.me/447000000000?text=Name%3A%20Zebedee'), 'https://wa.me/447000000000')
+  assert.equal(maskReplayAttribute('href', 'mailto:a@b.c?subject=x&body=Zebedee'), 'mailto:a@b.c')
+  assert.equal(maskReplayAttribute('aria-label', 'Remove Zebedee', true), '')
+  assert.equal(maskReplayAttribute('class', 'bf__go', true), 'bf__go')
+  assert.equal(maskReplayAttribute('href', '/quote?service=epc'), '/quote?service=epc')
 })
 
 test('contact links report the method only', () => {

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import type { PostHog } from 'posthog-js'
-import { cleanUrl, clearTrackers, contactMethod, trackingConsent, trackingConsentEvent, withoutUnknownQuery } from '@/lib/tracking-consent'
+import { cleanUrl, clearTrackers, contactMethod, maskReplayAttribute, trackingConsent, trackingConsentEvent, withoutUnknownQuery } from '@/lib/tracking-consent'
 
 type Props = Record<string, string | number>
 type AnalyticsWindow = Window & { dataLayer?: unknown[] } & Record<string, unknown>
@@ -19,6 +19,8 @@ const gtag: (...args: unknown[]) => void = function () {
   (window as unknown as AnalyticsWindow).dataLayer?.push(arguments)
 }
 
+// Enhanced measurement must stay off for this stream in Google Analytics. Its outbound-click events send a link's whole
+// address, and the form's WhatsApp link holds the customer's details after a failed send.
 function loadGoogle(id: string) {
   const w = window as unknown as AnalyticsWindow
   w.dataLayer = w.dataLayer ?? []
@@ -68,6 +70,7 @@ async function loadPostHog(key: string): Promise<PostHog> {
     session_recording: {
       maskAllInputs: true,
       maskTextSelector: PRIVATE,
+      maskAttributeFn: (name, value, element) => maskReplayAttribute(name, value, !!element?.closest?.(PRIVATE)),
       recordHeaders: false,
       recordBody: false,
       // also applied to the page address shown in a recording

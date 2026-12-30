@@ -46,11 +46,16 @@ export function clearTrackers() {
   } catch { /* storage is unavailable, so nothing was stored */ }
 }
 
+/** A campaign tag with an ordinary value. An email address or a phone number in one is not a campaign. */
+function isCampaignTag(key: string, value: string): boolean {
+  return /^utm_(source|medium|campaign|term|content)$/.test(key) && /^[\w .~+|-]{1,80}$/.test(value) && !/(\d[ .-]?){7,}/.test(value)
+}
+
 /** A page address safe to send: no fragment, and no query except campaign tags. */
 export function cleanUrl(value: string): string {
   try {
     const url = new URL(value)
-    for (const key of [...url.searchParams.keys()]) if (!/^utm_(source|medium|campaign|term|content)$/.test(key)) url.searchParams.delete(key)
+    for (const [key, entry] of [...url.searchParams]) if (!isCampaignTag(key, entry)) url.searchParams.delete(key)
     url.hash = ''
     return url.toString()
   } catch { return '' }
@@ -64,9 +69,18 @@ export function withoutUnknownQuery(value: string): string {
   const url = new URL(value)
   for (const [key, entry] of [...url.searchParams]) {
     const ours = /^(service|area|speed|plan|source|cta|page)$/.test(key) && /^[a-z0-9-]{1,64}$/i.test(entry)
-    if (!ours && !/^utm_(source|medium|campaign|term|content)$/.test(key)) url.searchParams.delete(key)
+    if (!ours && !isCampaignTag(key, entry)) url.searchParams.delete(key)
   }
   return url.toString()
+}
+
+/**
+ * An element's attribute as a recording may keep it. When a request fails to send, the form offers WhatsApp and email
+ * links with the customer's details already written in them, and masking text does not reach a link.
+ */
+export function maskReplayAttribute(name: string, value: string, isPrivate = false): string {
+  if (/^(mailto:|sms:|whatsapp:|https?:\/\/(wa\.me|(api|web)\.whatsapp\.com)\/)/i.test(value)) return value.split('?')[0]
+  return isPrivate && /^(aria-label|title|alt|value|placeholder)$/.test(name) ? '' : value
 }
 
 /** How a contact link reaches us, or null for any other link. The number or address itself is never returned. */
