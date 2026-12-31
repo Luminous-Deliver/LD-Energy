@@ -31,8 +31,8 @@ export function ConsentBanner({ enabled }: { enabled: boolean }) {
         <a href="/privacy-policy#analytics-choices">Privacy details</a>
       </p>
       <div className="cb__acts">
-        <button type="button" className="ld-btn ld-btn--line" onClick={() => setTrackingConsent('denied')}>Reject</button>
         <button type="button" className="ld-btn ld-btn--line" onClick={() => setTrackingConsent('granted')}>Accept</button>
+        <button type="button" className="ld-btn ld-btn--line" onClick={() => setTrackingConsent('denied')}>Reject</button>
       </div>
     </section>
   )
